@@ -1,0 +1,33 @@
+# Ambiente de desenvolvimento sem PHP/Node instalados localmente (ADR-001).
+#   cp .env.example .env            (só na primeira vez; depois: docker compose run --rm app php artisan key:generate)
+#   docker compose up               -> http://localhost:8000/portal/unidades-saude
+#   docker compose run --rm app php artisan test
+services:
+  assets:
+    image: node:24-alpine
+    working_dir: /app
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      npm_config_cache: /tmp/npm
+    volumes:
+      - ./:/app
+    command: sh -c "npm install --no-audit --no-fund && npm run build"
+
+  app:
+    image: composer:2
+    working_dir: /app
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      COMPOSER_HOME: /tmp/composer
+    volumes:
+      - ./:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      assets:
+        condition: service_completed_successfully
+    command: >
+      sh -c "composer install --no-interaction &&
+             touch database/database.sqlite &&
+             php artisan migrate --seed --force &&
+             php artisan serve --host=0.0.0.0 --port=8000"

@@ -17,3 +17,19 @@ Links:
 
 Jira: https://ua-team-1.atlassian.net/jira/software/projects/SCRUM/summary
 
+
+## Aplicação (1.º incremento)
+
+Código em [`mobiassiste/`](mobiassiste/) — Laravel 13 + Blade/Tailwind + Pest (ver [ADR-001](docs/adr/ADR-001-stack.md)). Desenho: [`docs/design/E5-Desenho.md`](docs/design/E5-Desenho.md).
+
+Só é preciso Docker:
+
+```sh
+cd mobiassiste
+cp .env.example .env
+docker compose run --rm app sh -c "composer install && php artisan key:generate"
+docker compose up                                   # http://localhost:8000/portal/unidades-saude
+docker compose run --rm app php artisan test        # corre os testes (Pest)
+```
+
+Agente/modelo: Claude Code (Claude Opus 5.5); OpenSpec 1.13.0.
