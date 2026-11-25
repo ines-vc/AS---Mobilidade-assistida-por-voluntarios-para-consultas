@@ -4,15 +4,16 @@
 |---|---|
 | **Projeto** | MobiAssiste — Mobilidade assistida por voluntários para consultas |
 | **Grupo** | Dinis Carvalho [125804], Hugo Lopes [119012], Inês Cardoso [125738], Guilherme Costa [125636] |
-| **Data/versão** | 2026/11/18, v0.2 (draft) |
+| **Data/versão** | 2026/11/25, v0.3 |
 | **Sumário** | O MobiAssiste liga utentes com mobilidade reduzida a condutores voluntários e frotas adaptadas para deslocações a consultas não urgentes. Este documento define o plano técnico: uma aplicação web Laravel organizada como monólito modular, com áreas por perfil (Portal Web e App do Voluntário em PWA), uma API REST para a App do Voluntário e para a integração B2B com sistemas hospitalares, e adaptadores com simulador para os sistemas externos (Google Maps, sistema hospitalar, Táxi/TVDE, plataforma municipal). |
 
 ## Controlo de versões
 
-| Data | Autor(es) | Descrição da alteração |
-|---|---|---|
-| 2026/11/18 | Grupo | v0.1 — primeira proposta: requisitos com impacto, vista lógica, ADR, integração B2B e API. |
-| 2026/11/18 | Grupo | v0.2 — 1.º incremento implementado: contrato da API e mapeamento slice → endpoint → módulo → teste atualizados. |
+| Data | Autor(es) | Descrição da alteração | Rastreabilidade (commits / OpenSpec) |
+|---|---|---|---|
+| 2026/11/18 | Grupo | v0.1 — primeira proposta: requisitos com impacto, vista lógica, ADR, integração B2B e API. | `b11ec0e` (OpenSpec init), `7b8d295` (`UC-01.S1`), `d37412f` (propostas nucleares), `ef93933` (E4-SRS) |
+| 2026/11/18 | Grupo | v0.2 — 1.º incremento implementado: contrato da API e mapeamento slice → endpoint → módulo → teste atualizados. | `6af229e` — 12 changes arquivadas em `openspec/changes/archive/2026-11-18-*` e 4 specs em `openspec/specs/` |
+| 2026/11/25 | Grupo | v0.3 — fecho da Iteração 4: alinhamento das rotas/perfis, frontend sem Alpine.js, simulador B2B, sincronização de estados, matching exclusivo e registo de utilização de IA. | Revisão final da Iteração 4 (`phpunit.xml`, `.env.testing`, `openspec/config.yaml`, `MatchingService`, `ADR-001/004/005`, `E5-Desenho.md`) |
 
 ---
 
@@ -24,21 +25,19 @@ Este relatório apresenta as principais decisões relativamente ao plano técnic
 
 O sistema terá uma única aplicação web, com áreas distintas por perfil de utilizador:
 
-- **Portal Web** (desktop), para o Técnico Social, o Familiar/Cuidador e o Gestor da IPSS: pedidos de transporte, perfis de mobilidade, histórico, cancelamentos e gestão operacional.
-- **App do Voluntário** (PWA, mobile-first, instalável no telemóvel), para o Condutor Voluntário: aceitação e execução das missões, notificações e Banco de Tempo.
-- **Área do Utente** (mobile-first, acessível), para os utentes com autonomia digital.
-- **API B2B**, sem interface gráfica, para os sistemas hospitalares enviarem os eventos de entrada e fim de consulta.
+- **Portal Web** (`/portal`, desktop, *1.º incremento*), para o Técnico Social, o Operador da IPSS e o Gestor da IPSS: pedidos de transporte, canal assistido, perfis de mobilidade, histórico, cancelamentos e matching.
+- **App do Voluntário** (`/voluntario`, PWA, mobile-first, instalável no telemóvel, *1.º incremento*), para o Condutor Voluntário: aceitação e execução das missões, notificações e Banco de Tempo.
+- **API B2B** (`/api/v1/b2b/...`, sem interface gráfica, *1.º incremento*), para os sistemas hospitalares enviarem os eventos de entrada e fim de consulta.
+- **Áreas futuras (incrementos seguintes):** **Área do Utente** (`/utente`) para utentes com autonomia digital, acesso dedicado para Familiar/Cuidador, eventual separação de gestão (`/gestao`) e **Painel da Unidade de Saúde** (`/unidade`).
 
 Os módulos de *frontend* integram com a lógica aplicacional de duas formas (ver ADR-003). As páginas do Portal Web são renderizadas no servidor e chamam diretamente a camada de aplicação. A App do Voluntário e os sistemas externos usam uma **interface de serviços (API REST)**, apresentada na secção 3.
 
 ### 1.2 Como é que utilizamos os recursos de AI
 
-> **TODO (grupo):** completar com o que for efetivamente feito durante a iteração.
-
-- **Agente e modelo:** Claude Code (Anthropic), modelo Claude Opus 5.5. **OpenSpec** versão 1.13.0, perfil predefinido (`/opsx:explore`, `/opsx:update`, `/opsx:apply`, `/opsx:archive`).
-- **Gerado pelo agente:** primeira versão deste documento (estrutura, tabelas e diagramas Mermaid), rascunhos dos ADR em `docs/adr/` e, na implementação, o código e os testes de cada slice através do `/opsx:apply`.
-- **Escrito/decidido pelo grupo:** escolha da stack e das alternativas (ADR-001), divisão em módulos, regras de negócio e casos de teste (SRS), revisão e correção dos `design.md` das changes.
-- **Revisão:** cada `git diff` produzido pelo agente é revisto por um elemento do grupo que não o pediu. Cada teste é comparado com o caso de teste da SRS: os valores do DADO (ex.: consulta nº 48213, voluntários a 3 km e a 12 km, 2h10 → 2h15) e o resultado esperado do ENTÃO. Um teste verde não basta. O que sair do âmbito do slice é revertido.
+- **Agentes, modelo e processo:** Claude Code (Anthropic, modelo Claude Opus 5.5) na geração inicial dos artefactos e código dos slices da Iteração 4, e Antigravity na auditoria, validação e alinhamento final da Iteração 4. **OpenSpec** versão 1.13.0, seguindo o fluxo spec-driven (`proposal.md`, delta `spec.md`, `design.md`, `tasks.md` e arquivo após verificação dos testes).
+- **Gerado com apoio do agente:** primeira versão deste documento (estrutura, tabelas e diagramas Mermaid), rascunhos dos ADR em `docs/adr/`, especificação dos 12 slices arquivados em `openspec/changes/archive/` e código/testes Pest dos respetivos módulos em `mobiassiste/`.
+- **Escrito e decidido pelo grupo:** escolha da stack e das alternativas (ADR-001), divisão em módulos e fronteiras entre camadas (ADR-003 a ADR-007), regras de negócio (BR-01 a BR-06) e casos de teste da SRS (secção 3.6), definição dos dados de demonstração (`DemoSeeder`) e validação/correção dos `design.md` e da documentação de fecho da iteração.
+- **Revisão e controlo de qualidade:** cada alteração produzida pelo agente foi revista por elementos do grupo e validada face aos casos de teste da SRS (valores concretos de DADO/QUANDO/ENTÃO, ex.: consulta nº 48213, voluntários a 3 km e a 12 km, duração 2h10 → crédito 2h15) e à conformidade estrita com `openspec validate --all --strict` e `php artisan test`. O que saiu do âmbito do slice foi revertido ou registado como futuro.
 
 ---
 
@@ -137,7 +136,7 @@ A articulação entre os módulos decorre da seguinte forma:
 | Perfis | Utentes, grau de mobilidade e condicionantes, IPSS parceiras. Valida a elegibilidade social (BR-03). | UC-02 | ★ |
 | Pedidos de Transporte | Submissão (BR-01: antecedência de 24 h), histórico, estados e cancelamento do `PedidoTransporte`. | UC-01, 03, 04 | ★ |
 | Matching | Escolhe o voluntário ou viatura com melhor pontuação (BR-02), reserva o recurso e cria a missão. Usa o adaptador de mapas para as distâncias. | UC-05 | ★ (S1) |
-| Missões | Máquina de estados da missão (Atribuída → Aceite → Em Recolha → Em Consulta → Em Regresso → Concluída) e carimbos temporais. | UC-08, 12 | ★ (S1) |
+| Missões | Máquina de estados da missão (Atribuída → Aceite → Em Recolha → Em Consulta → Em Regresso → Concluída; ou Cancelada) e carimbos temporais. | UC-08, 12 | ★ (S1) |
 | Banco de Tempo | Créditos por missão concluída, com arredondamento por excesso a blocos de 15 min (BR-04), saldo e vouchers. | UC-08, 09, 10 | ★ (crédito) |
 | Integração Saúde (B2B) | Recebe e autentica (HMAC) os eventos hospitalares, correlaciona-os com a missão pelo nº da consulta e regista o tempo retido (BR-05). | UC-11 | ★ (S1) |
 | Notificações | Cria e entrega notificações aos atores (persistidas, lidas pela App por polling ou Web Push). | transversal | ★ |
@@ -152,11 +151,31 @@ Regras de dependência:
 - Os módulos de domínio comunicam através dos serviços públicos uns dos outros, nunca através das tabelas de outro módulo.
 - Os sistemas externos só são acedidos através de **interfaces de adaptador** (ex.: `MapsGateway`). A implementação concreta (simulador ou real) é escolhida por configuração (ADR-005).
 
+**Delimitação e exclusividade do Matching (1.º incremento, UC-05.S1):**
+
+- **Âmbito:** executa de forma síncrona sobre pedidos em `Pendente de Triagem`, selecionando o voluntário com menor distância Haversine (`SimuladorMaps`). A integração com frota adaptada de parceiros (`UC-06`) e operadores de recurso Táxi/TVDE (`UC-07`) fica para incrementos seguintes, pelo que pedidos sem voluntário compatível (ex.: mobilidade `severa` sem viatura adaptada) permanecem em `Pendente de Triagem`.
+- **Disponibilidade e janela de exclusividade:** um voluntário é elegível quando tem `autorizado = true`, `disponivel = true`, viatura compatível (`BR-02`) e nenhuma `Missao` ativa (`Atribuída`, `Aceite`, `Em Recolha`, `Em Consulta`, `Em Regresso`) numa janela de **±4 horas** em torno de `data_hora_consulta` (`MissaoService::JANELA_OCUPACAO_HORAS`).
+- **Exclusividade sob concorrência:** cada atribuição corre numa transação (`DB::transaction`) com bloqueio pessimista (`lockForUpdate()`) sobre o `PedidoTransporte` e sobre os registos de `Voluntario` candidatos (`MatchingService::atribuir`), impedindo alocações simultâneas para a mesma janela horária. O cancelamento do pedido passa a missão a `Cancelada` e liberta imediatamente o voluntário.
+
+**Sincronização de estados (`PedidoTransporte`, `Missao` e eventos B2B):**
+
+| Momento / Ação | `PedidoTransporte` | `Missao` | Efeito / Módulo |
+|---|---|---|---|
+| Submissão com antecedência ≥ 24 h (BR-01) | `Pendente de Triagem` | — | `Pedidos`: pedido elegível para matching; notifica autor. |
+| Submissão com antecedência < 24 h (BR-01) | `Sob Validação da IPSS` | — | `Pedidos`: emite alerta `validacao_urgente` aos gestores (não entra no matching automático). |
+| Execução do matching (`MatchingService`) | `Atribuído` | `Atribuída` | `Matching` + `Missoes`: atribuição exclusiva na janela de ±4 h; notifica voluntário. |
+| Aceitação e etapas na App (`UC-08`) | `Atribuído` | `Aceite` → `Em Recolha` → `Em Consulta` | `Missoes`: transições sequenciais via API `/api/v1/missoes/{id}/...` (422 se fora de ordem) com carimbos temporais. |
+| Webhook B2B `entrada_consulta` | `Atribuído` *(inalterado)* | *(inalterado)* | `IntegracaoSaude`: autentica HMAC, garante idempotência e regista auditoria em `eventos_b2b` com `missao_id = null` (correlação completa reservada ao `UC-12`, Épico #4). |
+| Webhook B2B `fim_consulta` (`UC-11`) | `Atribuído` *(inalterado)* | `Em Consulta` *(exigido)* | `IntegracaoSaude` + `Missoes`: regista `fim_consulta_em` e `alerta_regresso_em` (BR-05) e notifica voluntário com rota de regresso. |
+| Check-in de regresso (`UC-08`) | `Atribuído` | `Em Regresso` | `Missoes`: regista `regresso_em`. |
+| Conclusão da missão (`UC-08`) | `Concluído` | `Concluída` | `Missoes` + `BancoTempo`: na mesma transação, conclui pedido e credita tempo (`recolha_em` → `concluida_em`, múltiplos de 15 min, BR-04). |
+| Cancelamento do pedido (`UC-04`) | `Cancelado` | `Cancelada` *(se existir ativa)* | `Pedidos` + `Missoes`: liberta voluntário na janela horária; se < 2 h da consulta, marca `cancelamento_tardio` e alerta gestores. |
+
 ### 2.4 Integração de sistemas e dispositivos
 
 | Sistema externo | Direção | Protocolo | 1.º incremento |
 |---|---|---|---|
-| Sistema Hospitalar (API B2B) | Entrada: o hospital chama o MobiAssiste | Webhook HTTPS/JSON, assinado com HMAC-SHA256 | **Simulador**: comando `php artisan simular:fim-consulta {nº}` e botão numa página de *dev* |
+| Sistema Hospitalar (API B2B) | Entrada: o hospital chama o MobiAssiste | Webhook HTTPS/JSON, assinado com HMAC-SHA256 | **Simulador**: comando `php artisan simular:fim-consulta {nº}` |
 | Google Maps (distâncias, rotas) | Saída | REST (Distance Matrix, Directions) | **Simulador**: distância em linha reta (Haversine) a partir das coordenadas guardadas; rota = link de navegação |
 | Táxi/TVDE | Saída | REST | — |
 | Plataforma Municipal de Recompensas | Saída | REST | — |
@@ -213,7 +232,7 @@ Cada ADR tem um ficheiro em `docs/adr/`, referido no contexto do OpenSpec. Uma d
 
 | ADR | Decisão | Alternativas consideradas | Consequências |
 |---|---|---|---|
-| [ADR-001](../adr/ADR-001-stack.md) | Backend **PHP ≥ 8.3 + Laravel 13**. Frontend **Blade + Tailwind CSS + Alpine.js** (PWA na App do Voluntário). Base de dados **PostgreSQL** (SQLite em testes e desenvolvimento local). Testes do 1.º incremento com **Pest 5** (testes de funcionalidade e de API). | Node/TypeScript (Express + React): duas *codebases* e mais configuração. Python (FastAPI + React): o grupo tem menos experiência. Java (Spring Boot): esqueleto mais pesado para o prazo. PHP sem *framework*: sem ORM, *migrations* nem testes prontos. | Rotas, ORM, *migrations*, validação, encriptação e testes já incluídos. Um teste por *scenario*, com o nome iniciado pelo ID do CT. HTML no servidor com `data-testid`, pronto para Playwright na Iteração 5. Menos adequado a uma futura app nativa (mitigado pela API REST). |
+| [ADR-001](../adr/ADR-001-stack.md) | Backend **PHP ≥ 8.3 + Laravel 13**. Frontend **Blade + Tailwind CSS + JavaScript nativo** (PWA na App do Voluntário). Base de dados **PostgreSQL** (SQLite em testes e desenvolvimento local). Testes do 1.º incremento com **Pest 5** (testes de funcionalidade e de API). | Node/TypeScript (Express + React): duas *codebases* e mais configuração. Python (FastAPI + React): o grupo tem menos experiência. Java (Spring Boot): esqueleto mais pesado para o prazo. PHP sem *framework*: sem ORM, *migrations* nem testes prontos. | Rotas, ORM, *migrations*, validação, encriptação e testes já incluídos. Um teste por *scenario*, com o nome iniciado pelo ID do CT. HTML no servidor com `data-testid`, pronto para Playwright na Iteração 5. Menos adequado a uma futura app nativa (mitigado pela API REST). |
 | ADR-002 | *(reservado: estratégia de teste, a acrescentar na v1.1, Iteração 5)* | — | — |
 | [ADR-003](../adr/ADR-003-monolito-modular-api.md) | **Monólito modular** em camadas. O Portal Web é renderizado no servidor e chama a camada de aplicação. A **API REST /api/v1** serve a App do Voluntário e os sistemas externos. | Microserviços: custo operacional desproporcionado para 4 pessoas e 1 semestre. SPA + API para tudo: duplica validações e atrasa o 1.º incremento. | Um só *deploy* e uma só BD. Fronteiras entre módulos mantidas por convenção (pastas e serviços). A API é o contrato estável para a App e para os parceiros B2B. |
 | [ADR-004](../adr/ADR-004-canais-pwa.md) | **Uma aplicação web com áreas por perfil**. A "app móvel" do voluntário é uma **PWA** responsiva, sem app nativa no 1.º incremento. | App nativa (Flutter/React Native): não testável com Playwright e obriga a uma segunda *codebase*. Apps web separadas por ator: duplicam autenticação e componentes. | Toda a UI é testável com Playwright (*viewport* móvel para a App). A PWA é instalável no ecrã inicial. Push em iOS limitado, mitigado por polling (ADR-006). |
@@ -230,7 +249,7 @@ context: |
   # (linhas da Iteração 3: idioma, projeto, atores, conceitos, restrições)
   Arquitetura: docs/design/E5-Desenho.md. Monólito modular Laravel em camadas (UI → API/Controllers → Serviços de domínio → Infraestrutura).
   Módulos: IdentidadeAcesso, Perfis, Pedidos, Matching, Missoes, BancoTempo, IntegracaoSaude, Notificacoes (1.º incremento); FrotaParceiros, OperadoresRecurso, Credenciacao, Metricas (futuro).
-  Decisões: docs/adr/ (ADR-001 stack: Laravel 13 + Blade/Tailwind/Alpine + PostgreSQL, testes com Pest).
+  Decisões: docs/adr/ (ADR-001 stack: Laravel 13 + Blade/Tailwind + JS nativo + PostgreSQL, testes com Pest).
   Contrato da API: secção 3.1 do E5 (e docs/api/openapi.yaml, se existir). Não criar endpoints fora do contrato.
   Integrações (Google Maps, Sistema Hospitalar, Táxi/TVDE, Plataforma Municipal) através de adaptadores, com simulador.
 rules:
@@ -239,7 +258,7 @@ rules:
     - Referir os ADR aplicáveis; um desvio à arquitetura exige um ADR novo.
   tasks:
     - Uma tarefa de teste por scenario.
-    - O nome de cada teste começa pelo ID do caso de teste (CT-nn.k).
+    - O nome de cada teste de scenario começa pelo ID do caso de teste (CT-nn.k); testes adicionais usam prefixo explícito.
     - Os testes do slice passam antes do arquivo.
 ```
 

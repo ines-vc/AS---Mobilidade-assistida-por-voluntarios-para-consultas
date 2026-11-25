@@ -8,9 +8,9 @@ Precisamos de uma aplicação web (Portal Web + App do Voluntário em PWA) com A
 
 ## Decisão
 - **Backend:** PHP ≥ 8.3 + Laravel 13 (rotas, Eloquent ORM, *migrations*, *seeders*, validação, Sanctum, encriptação).
-- **Frontend:** Blade (renderização no servidor) + Tailwind CSS + Alpine.js. A App do Voluntário é uma PWA (manifest + service worker).
+- **Frontend:** Blade (renderização no servidor) + Tailwind CSS + JavaScript nativo. A App do Voluntário é uma PWA (manifest + service worker).
 - **Base de dados:** PostgreSQL. SQLite em memória nos testes e SQLite em ficheiro no desenvolvimento local.
-- **Testes (1.º incremento):** Pest 5 (testes de funcionalidade HTTP e de API, com `RefreshDatabase`). Cada teste começa pelo ID do caso de teste (ex.: `test('CT-01.1 Agendamento válido fica Pendente de Triagem', ...)`). Playwright para testes de ponta a ponta na Iteração 5 (ADR-002).
+- **Testes (1.º incremento):** Pest 5 (testes de funcionalidade HTTP e de API, com `RefreshDatabase`). Cada teste começa pelo ID do caso de teste (ex.: `test('CT-01.1 Agendamento válido fica Pendente de Triagem', ...)`). Playwright para testes de ponta a ponta na Iteração 5.
 
 ## Alternativas consideradas
 - **Node/TypeScript (Express/Fastify + React):** uma só linguagem e Playwright nativo, mas obriga a duas *codebases* (SPA + API) e a mais configuração inicial.

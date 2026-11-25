@@ -10,7 +10,7 @@ O matching precisa de distâncias, o UC-11 recebe eventos hospitalares, o UC-07 
 - Cada sistema externo é acedido através de uma interface (`MapsGateway`, `TransporteRecursoGateway`, `RecompensasGateway`, `PushGateway`), registada no *service container* do Laravel. A implementação é escolhida por configuração (`.env`).
 - No desenvolvimento e nos testes usa-se o **simulador**:
   - `SimuladorMaps`: distância Haversine a partir das coordenadas guardadas; tempo estimado a velocidade média fixa.
-  - **Simulador do Sistema Hospitalar:** comando `php artisan simular:fim-consulta {numero}` (e botão numa página só de *dev*), que envia um webhook assinado para a API, como faria o hospital.
+  - **Simulador do Sistema Hospitalar:** comando `php artisan simular:fim-consulta {numero}`, que envia um webhook assinado para a API, como faria o hospital.
 - As implementações reais (ex.: `GoogleMapsGateway`) entram em incrementos seguintes, sem alterar os módulos de domínio.
 
 ## Alternativas consideradas

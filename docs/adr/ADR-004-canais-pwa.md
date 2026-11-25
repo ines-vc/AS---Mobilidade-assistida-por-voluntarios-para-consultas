@@ -7,7 +7,7 @@
 A SRS exige um Portal Web para as IPSS/Lares e uma aplicação móvel para os voluntários. O projeto exige que a aplicação seja testável com Playwright. Os médicos não interagem diretamente com o sistema: o ator é o Sistema Hospitalar, através da API B2B.
 
 ## Decisão
-- Uma única aplicação web com áreas por perfil, escolhidas após o login: `/portal` (Técnico Social, Familiar), `/gestao` (Gestor da IPSS), `/voluntario` (App do Voluntário), `/utente` (Utente) e, no futuro, `/unidade` (Responsável da Unidade de Saúde).
+- Uma única aplicação web com áreas por perfil, escolhidas após o login. No 1.º incremento existem duas áreas web autenticadas: `/portal` (Técnico Social, Operador da IPSS e Gestor da IPSS, com rotas por perfil como `/portal/matching`) e `/voluntario` (App do Voluntário). Ficam para incrementos seguintes as áreas dedicadas `/utente` (Utente), `/unidade` (Responsável da Unidade de Saúde), eventual separação `/gestao` e o perfil Familiar/Cuidador.
 - A **App do Voluntário é uma PWA** mobile-first, instalável no ecrã inicial, com uma ação principal por ecrã (aceitar, check-in, concluir), de forma a cumprir as ≤ 3 interações do RNF-03.
 - O Sistema Hospitalar não tem interface: integra apenas por webhook (ADR-003, E5 2.4).
 

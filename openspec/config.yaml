@@ -33,5 +33,5 @@ rules:
   tasks:
     - Dividir as tarefas de implementação de forma clara entre Backend, Frontend e Testes.
     - Uma tarefa de teste por scenario.
-    - O nome de cada teste começa pelo ID do caso de teste (CT-nn.k).
+    - O nome de cada teste de scenario começa pelo ID do caso de teste (CT-nn.k); testes adicionais de esqueleto ou de verificação técnica usam prefixo explícito (ex. Esqueleto:, UC-nn).
     - Os testes do slice passam antes do arquivo.
