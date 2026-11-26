@@ -74,58 +74,60 @@ Legenda: os módulos a **negrito** com ★ entram no **1.º incremento** (épico
 
 ```mermaid
 flowchart TB
-  subgraph UI["Apresentação (UI)"]
-    PW["★ Portal Web<br/>(Técnico, Familiar, Gestor)"]
-    AV["★ App do Voluntário (PWA)"]
+  EXT(["Sistemas externos<br/>(Hospital, Mapas, Táxi/TVDE, Município)"])
+
+  subgraph UI["Apresentação"]
+    direction LR
+    PW["★ Portal Web"]
+    AV["★ App do Voluntário"]
     AU["Área do Utente"]
     PS["Painel Unidade de Saúde"]
   end
 
   subgraph API["Interface de serviços"]
-    REST["★ API REST /api/v1<br/>(App do Voluntário + B2B)"]
+    REST["★ API REST"]
   end
 
   subgraph DOM["Lógica do domínio"]
-    ID["★ Identidade e Acesso"]
-    PERF["★ Perfis<br/>(Utentes, IPSS)"]
-    PED["★ Pedidos de Transporte"]
-    MAT["★ Matching"]
-    MIS["★ Missões"]
-    BT["★ Banco de Tempo"]
-    INT["★ Integração Saúde (B2B)"]
-    NOT["★ Notificações"]
-    FRO["Frota de Parceiros"]
-    REC["Operadores de Recurso"]
-    VOL["Credenciação de Voluntários"]
-    MET["Métricas e KPIs"]
+    direction LR
+    subgraph NUC["Núcleo do transporte"]
+      direction LR
+      PED["★ Pedidos"] --> MAT["★ Matching"] --> MIS["★ Missões"] --> BT["★ Banco de Tempo"]
+    end
+    subgraph TRV["Transversais"]
+      direction LR
+      ID["★ Identidade e Acesso"]
+      PERF["★ Perfis"]
+      INT["★ Integração Saúde"]
+      NOT["★ Notificações"]
+    end
+    subgraph FUT["Incrementos seguintes"]
+      direction LR
+      FRO["Frota de Parceiros"]
+      REC["Operadores de Recurso"]
+      VOL["Credenciação"]
+      MET["Métricas"]
+    end
   end
 
   subgraph INF["Infraestrutura"]
-    BD["★ Persistência (Eloquent + BD)"]
-    MAPS["★ Adaptador Mapas<br/>(simulador / Google Maps)"]
-    HOSP["★ Simulador Sistema Hospitalar"]
-    TVDE["Adaptador Táxi/TVDE"]
-    MUN["Adaptador Plataforma Municipal"]
-    PUSH["Adaptador Push (Web Push)"]
+    direction LR
+    BD[("★ Persistência")]
+    ADP["★ Adaptadores externos<br/>(simuláveis)"]
   end
 
-  PW --> PED & PERF & MAT
+  PW & AU & PS --> DOM
   AV --> REST
-  AU --> PED
-  PS --> MET
-  REST --> MIS & NOT & INT
+  REST --> DOM
+  EXT -. "eventos B2B" .-> REST
 
-  PED --> PERF
-  MAT --> PED & MIS & MAPS & FRO & REC
-  MIS --> BT & NOT
-  INT --> MIS & NOT
-  BT --> MUN
-  REC --> TVDE
-  NOT --> PUSH
-  MET --> PED & MIS
+  INT --> MIS
+  MIS --> NOT
+  MAT -- "distâncias" --> ADP
+  BT -- "vouchers" --> ADP
 
-  PERF & PED & MIS & BT & INT & NOT & FRO & VOL --> BD
-  HOSP -. "webhook HTTP" .-> REST
+  DOM --> BD
+  ADP <-.-> EXT
 ```
 
 A articulação entre os módulos decorre da seguinte forma:
