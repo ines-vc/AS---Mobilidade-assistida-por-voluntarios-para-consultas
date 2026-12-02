@@ -3,7 +3,6 @@
 namespace App\Modules\IdentidadeAcesso\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use App\Modules\IdentidadeAcesso\Perfil;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -31,7 +30,7 @@ class LoginController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(Auth::user()->perfil === Perfil::Voluntario ? '/voluntario' : '/portal');
+        return redirect()->intended(Auth::user()->perfil->areaInicial());
     }
 
     public function sair(Request $request): RedirectResponse

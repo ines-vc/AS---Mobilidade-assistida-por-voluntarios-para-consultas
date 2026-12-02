@@ -44,7 +44,7 @@ function utilizador(Perfil $perfil, ?string $nome = null): User
         'email' => uniqid($perfil->value).'@teste.pt',
         'password' => 'password',
         'perfil' => $perfil,
-        'ipss_id' => $perfil === Perfil::Voluntario ? null : ipssParceira()->id,
+        'ipss_id' => in_array($perfil, [Perfil::Voluntario, Perfil::Utente, Perfil::Familiar], true) ? null : ipssParceira()->id,
     ]);
 }
 
@@ -78,7 +78,7 @@ function pedido(Utente $utente, EstadoPedido $estado, CarbonImmutable $consulta,
 {
     return PedidoTransporte::create([
         'utente_id' => $utente->id, 'unidade_saude_id' => hospitalAveiro()->id, 'numero_consulta' => $numero,
-        'data_hora_consulta' => $consulta, 'ponto_recolha' => $utente->morada_recolha,
+        'data_hora_consulta' => $consulta, 'data_hora_recolha' => $consulta->subMinutes(45), 'ponto_recolha' => $utente->morada_recolha,
         'recolha_latitude' => $utente->latitude, 'recolha_longitude' => $utente->longitude,
         'canal' => 'portal', 'criado_por' => utilizador(Perfil::TecnicoSocial)->id, 'estado' => $estado,
     ]);
@@ -92,16 +92,40 @@ function missao(PedidoTransporte $pedido, Voluntario $voluntario, EstadoMissao $
     ]);
 }
 
-/** Dados do formulário de pedido (UC-01) com a consulta em hora local (Europe/Lisbon). */
-function dadosPedido(Utente $utente, CarbonImmutable $consulta, string $numero = '48213'): array
+/**
+ * Dados do formulário de pedido (UC-01) com a consulta em hora local (Europe/Lisbon).
+ * Hora de recolha (BR-07) por omissão 45 min antes da consulta, no mesmo dia.
+ */
+function dadosPedido(Utente $utente, CarbonImmutable $consulta, string $numero = '48213', ?string $horaRecolha = null): array
 {
     $local = $consulta->timezone('Europe/Lisbon');
+    $recolha = $local->subMinutes(45);
 
     return [
         'utente_id' => $utente->id, 'unidade_saude_id' => hospitalAveiro()->id,
-        'data' => $local->format('Y-m-d'), 'hora' => $local->format('H:i'), 'numero_consulta' => $numero,
-        'ponto_recolha' => $utente->morada_recolha, 'condicionantes' => '',
+        'data' => $local->format('Y-m-d'), 'hora' => $local->format('H:i'),
+        'hora_recolha' => $horaRecolha ?? ($recolha->isSameDay($local) ? $recolha->format('H:i') : '00:00'),
+        'numero_consulta' => $numero, 'ponto_recolha' => $utente->morada_recolha, 'condicionantes' => '',
+        'recorrente' => '0',
     ];
+}
+
+/** Familiar/cuidador associado pela IPSS aos utentes indicados (UC-15.S1). */
+function familiar(string $nome, Utente ...$utentes): User
+{
+    $user = utilizador(Perfil::Familiar, $nome);
+    $user->utentesACargo()->attach(collect($utentes)->pluck('id'));
+
+    return $user;
+}
+
+/** Conta do próprio utente (UC-15.S2). */
+function contaUtente(Utente $utente): User
+{
+    $user = utilizador(Perfil::Utente, $utente->nome);
+    $user->update(['utente_id' => $utente->id]);
+
+    return $user;
 }
 
 /** Envia um evento B2B como o sistema hospitalar (corpo assinado com HMAC-SHA256). */

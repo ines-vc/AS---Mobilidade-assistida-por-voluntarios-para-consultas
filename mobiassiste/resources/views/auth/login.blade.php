@@ -30,6 +30,8 @@
                     <li><code>gestor@mobiassiste.pt</code> — Gestor da IPSS</li>
                     <li><code>voluntario@mobiassiste.pt</code> — Voluntário (3 km)</li>
                     <li><code>voluntario2@mobiassiste.pt</code> — Voluntário (12 km)</li>
+                    <li><code>benedita@mobiassiste.pt</code> — Utente (Benedita Sousa)</li>
+                    <li><code>familiar@mobiassiste.pt</code> — Familiar (Joana Sousa, da Benedita)</li>
                 </ul>
             </div>
         @endif

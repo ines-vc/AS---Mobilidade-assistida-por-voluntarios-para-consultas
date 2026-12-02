@@ -4,7 +4,7 @@
 |---|---|
 | **Projeto** | MobiAssiste — Mobilidade assistida por voluntários para consultas |
 | **Grupo** | Dinis Carvalho [125804], Hugo Lopes [119012], Inês Cardoso [125738], Guilherme Costa [125636] |
-| **Data/versão** | 2026/11/25, v0.3 |
+| **Data/versão** | 2026/12/02, v0.4 |
 | **Sumário** | O MobiAssiste liga utentes com mobilidade reduzida a condutores voluntários e frotas adaptadas para deslocações a consultas não urgentes. Este documento define o plano técnico: uma aplicação web Laravel organizada como monólito modular, com áreas por perfil (Portal Web e App do Voluntário em PWA), uma API REST para a App do Voluntário e para a integração B2B com sistemas hospitalares, e adaptadores com simulador para os sistemas externos (Google Maps, sistema hospitalar, Táxi/TVDE, plataforma municipal). |
 
 ## Controlo de versões
@@ -14,6 +14,7 @@
 | 2026/11/18 | Grupo | v0.1 — primeira proposta: requisitos com impacto, vista lógica, ADR, integração B2B e API. | `b11ec0e` (OpenSpec init), `7b8d295` (`UC-01.S1`), `d37412f` (propostas nucleares), `ef93933` (E4-SRS) |
 | 2026/11/18 | Grupo | v0.2 — 1.º incremento implementado: contrato da API e mapeamento slice → endpoint → módulo → teste atualizados. | `6af229e` — 12 changes arquivadas em `openspec/changes/archive/2026-11-18-*` e 4 specs em `openspec/specs/` |
 | 2026/11/25 | Grupo | v0.3 — fecho da Iteração 4: alinhamento das rotas/perfis, frontend sem Alpine.js, simulador B2B, sincronização de estados, matching exclusivo e registo de utilização de IA. | Revisão final da Iteração 4 (`phpunit.xml`, `.env.testing`, `openspec/config.yaml`, `MatchingService`, `ADR-001/004/005`, `E5-Desenho.md`) |
+| 2026/12/02 | Grupo | v0.4 — change requests CR-01 (hora de recolha), CR-02 (consultas recorrentes) e CR-03 (área do utente e do familiar): ADR-008, módulo Área do Utente, rotas `/utente` e mapeamento dos slices UC-01.S4, UC-01.S5, UC-15.S1 e UC-15.S2. | 4 changes arquivadas em `openspec/changes/archive/2026-12-02-*`; nova capability `area-utente`; `docs/srs/CR-alteracoes-SRS.md`; `docs/backlog/` |
 
 ---
 
@@ -28,7 +29,8 @@ O sistema terá uma única aplicação web, com áreas distintas por perfil de u
 - **Portal Web** (`/portal`, desktop, *1.º incremento*), para o Técnico Social, o Operador da IPSS e o Gestor da IPSS: pedidos de transporte, canal assistido, perfis de mobilidade, histórico, cancelamentos e matching.
 - **App do Voluntário** (`/voluntario`, PWA, mobile-first, instalável no telemóvel, *1.º incremento*), para o Condutor Voluntário: aceitação e execução das missões, notificações e Banco de Tempo.
 - **API B2B** (`/api/v1/b2b/...`, sem interface gráfica, *1.º incremento*), para os sistemas hospitalares enviarem os eventos de entrada e fim de consulta.
-- **Áreas futuras (incrementos seguintes):** **Área do Utente** (`/utente`) para utentes com autonomia digital, acesso dedicado para Familiar/Cuidador, eventual separação de gestão (`/gestao`) e **Painel da Unidade de Saúde** (`/unidade`).
+- **Área do Utente e do Familiar** (`/utente`, mobile-first, *CR-03 / ADR-008*), para o utente com autonomia digital e para o familiar/cuidador associado pela IPSS: pedir transporte (incluindo consultas recorrentes), ver e cancelar pedidos e manter o perfil de mobilidade.
+- **Áreas futuras (incrementos seguintes):** eventual separação de gestão (`/gestao`) e **Painel da Unidade de Saúde** (`/unidade`).
 
 Os módulos de *frontend* integram com a lógica aplicacional de duas formas (ver ADR-003). As páginas do Portal Web são renderizadas no servidor e chamam diretamente a camada de aplicação. A App do Voluntário e os sistemas externos usam uma **interface de serviços (API REST)**, apresentada na secção 3.
 
@@ -80,7 +82,7 @@ flowchart TB
     direction LR
     PW["★ Portal Web"]
     AV["★ App do Voluntário"]
-    AU["Área do Utente"]
+    AU["★ Área do Utente e Família"]
     PS["Painel Unidade de Saúde"]
   end
 
@@ -135,8 +137,9 @@ A articulação entre os módulos decorre da seguinte forma:
 | Módulo | Papel | UC | 1.º incr. |
 |---|---|---|---|
 | Identidade e Acesso | Autenticação e autorização por perfil (Utente, Técnico Social, Familiar, Gestor, Voluntário, Unidade de Saúde). Usado por todos os módulos. | transversal | ★ (login simples) |
-| Perfis | Utentes, grau de mobilidade e condicionantes, IPSS parceiras. Valida a elegibilidade social (BR-03). | UC-02 | ★ |
-| Pedidos de Transporte | Submissão (BR-01: antecedência de 24 h), histórico, estados e cancelamento do `PedidoTransporte`. | UC-01, 03, 04 | ★ |
+| Área do Utente (UI) | Vistas mobile-first para o utente e o familiar/cuidador (`AreaUtenteController`); usa os serviços de Perfis e Pedidos e a regra de acesso BR-09. | UC-15 | ★ (CR-03) |
+| Perfis | Utentes, grau de mobilidade e condicionantes, IPSS parceiras e associação familiar ↔ utente. Valida a elegibilidade social (BR-03) e o acesso por perfil (BR-09). | UC-02, UC-15 | ★ |
+| Pedidos de Transporte | Submissão (BR-01: antecedência de 24 h; BR-07: hora de recolha; BR-08: séries recorrentes), histórico, estados e cancelamento do `PedidoTransporte`. | UC-01, 03, 04 | ★ |
 | Matching | Escolhe o voluntário ou viatura com melhor pontuação (BR-02), reserva o recurso e cria a missão. Usa o adaptador de mapas para as distâncias. | UC-05 | ★ (S1) |
 | Missões | Máquina de estados da missão (Atribuída → Aceite → Em Recolha → Em Consulta → Em Regresso → Concluída; ou Cancelada) e carimbos temporais. | UC-08, 12 | ★ (S1) |
 | Banco de Tempo | Créditos por missão concluída, com arredondamento por excesso a blocos de 15 min (BR-04), saldo e vouchers. | UC-08, 09, 10 | ★ (crédito) |
@@ -234,13 +237,14 @@ Cada ADR tem um ficheiro em `docs/adr/`, referido no contexto do OpenSpec. Uma d
 
 | ADR | Decisão | Alternativas consideradas | Consequências |
 |---|---|---|---|
-| [ADR-001](../adr/ADR-001-stack.md) | Backend **PHP ≥ 8.3 + Laravel 13**. Frontend **Blade + Tailwind CSS + JavaScript nativo** (PWA na App do Voluntário). Base de dados **PostgreSQL** (SQLite em testes e desenvolvimento local). Testes do 1.º incremento com **Pest 5** (testes de funcionalidade e de API). | Node/TypeScript (Express + React): duas *codebases* e mais configuração. Python (FastAPI + React): o grupo tem menos experiência. Java (Spring Boot): esqueleto mais pesado para o prazo. PHP sem *framework*: sem ORM, *migrations* nem testes prontos. | Rotas, ORM, *migrations*, validação, encriptação e testes já incluídos. Um teste por *scenario*, com o nome iniciado pelo ID do CT. HTML no servidor com `data-testid`, pronto para Playwright na Iteração 5. Menos adequado a uma futura app nativa (mitigado pela API REST). |
+| [ADR-001](../docs/adr/ADR-001-stack.md) | Backend **PHP ≥ 8.3 + Laravel 13**. Frontend **Blade + Tailwind CSS + JavaScript nativo** (PWA na App do Voluntário). Base de dados **PostgreSQL** (SQLite em testes e desenvolvimento local). Testes do 1.º incremento com **Pest 5** (testes de funcionalidade e de API). | Node/TypeScript (Express + React): duas *codebases* e mais configuração. Python (FastAPI + React): o grupo tem menos experiência. Java (Spring Boot): esqueleto mais pesado para o prazo. PHP sem *framework*: sem ORM, *migrations* nem testes prontos. | Rotas, ORM, *migrations*, validação, encriptação e testes já incluídos. Um teste por *scenario*, com o nome iniciado pelo ID do CT. HTML no servidor com `data-testid`, pronto para Playwright na Iteração 5. Menos adequado a uma futura app nativa (mitigado pela API REST). |
 | ADR-002 | *(reservado: estratégia de teste, a acrescentar na v1.1, Iteração 5)* | — | — |
-| [ADR-003](../adr/ADR-003-monolito-modular-api.md) | **Monólito modular** em camadas. O Portal Web é renderizado no servidor e chama a camada de aplicação. A **API REST /api/v1** serve a App do Voluntário e os sistemas externos. | Microserviços: custo operacional desproporcionado para 4 pessoas e 1 semestre. SPA + API para tudo: duplica validações e atrasa o 1.º incremento. | Um só *deploy* e uma só BD. Fronteiras entre módulos mantidas por convenção (pastas e serviços). A API é o contrato estável para a App e para os parceiros B2B. |
-| [ADR-004](../adr/ADR-004-canais-pwa.md) | **Uma aplicação web com áreas por perfil**. A "app móvel" do voluntário é uma **PWA** responsiva, sem app nativa no 1.º incremento. | App nativa (Flutter/React Native): não testável com Playwright e obriga a uma segunda *codebase*. Apps web separadas por ator: duplicam autenticação e componentes. | Toda a UI é testável com Playwright (*viewport* móvel para a App). A PWA é instalável no ecrã inicial. Push em iOS limitado, mitigado por polling (ADR-006). |
-| [ADR-005](../adr/ADR-005-adaptadores-simuladores.md) | Sistemas externos atrás de **interfaces de adaptador**, com **simulador** por omissão em desenvolvimento e testes. | Chamar as APIs reais diretamente: testes lentos, pagos e não determinísticos. | Testes determinísticos com os valores dos CT (ex.: 3 km e 12 km no CT-05.1). Trocar de fornecedor não altera o domínio. |
-| [ADR-006](../adr/ADR-006-notificacoes-tempo-real.md) | Notificações **persistidas na BD**. A App do Voluntário faz **polling de 1 s** no 1.º incremento, com evolução para WebSockets (Laravel Reverb) e Web Push. | WebSockets desde o início: mais um servidor para gerir. Push nativo: exige app nativa. | Cumpre o RNF-04 (< 3 s) de forma simples e testável. Mais pedidos ao servidor (aceitável à escala de uma IPSS). |
-| [ADR-007](../adr/ADR-007-protecao-dados.md) | **TLS 1.3** em toda a aplicação, **campos sensíveis cifrados (AES-256)** com os *casts* `encrypted` do Laravel, autorização por perfil (*Policies*) e alojamento em região UE. | Encriptação total da BD apenas ao nível do disco: não protege contra acessos indevidos na aplicação. | Cumpre o RNF-05. Campos cifrados não são pesquisáveis por SQL: só se cifram dados de saúde e contactos, nunca chaves de pesquisa. |
+| [ADR-003](../docs/adr/ADR-003-monolito-modular-api.md) | **Monólito modular** em camadas. O Portal Web é renderizado no servidor e chama a camada de aplicação. A **API REST /api/v1** serve a App do Voluntário e os sistemas externos. | Microserviços: custo operacional desproporcionado para 4 pessoas e 1 semestre. SPA + API para tudo: duplica validações e atrasa o 1.º incremento. | Um só *deploy* e uma só BD. Fronteiras entre módulos mantidas por convenção (pastas e serviços). A API é o contrato estável para a App e para os parceiros B2B. |
+| [ADR-004](../docs/adr/ADR-004-canais-pwa.md) | **Uma aplicação web com áreas por perfil**. A "app móvel" do voluntário é uma **PWA** responsiva, sem app nativa no 1.º incremento. | App nativa (Flutter/React Native): não testável com Playwright e obriga a uma segunda *codebase*. Apps web separadas por ator: duplicam autenticação e componentes. | Toda a UI é testável com Playwright (*viewport* móvel para a App). A PWA é instalável no ecrã inicial. Push em iOS limitado, mitigado por polling (ADR-006). |
+| [ADR-005](../docs/adr/ADR-005-adaptadores-simuladores.md) | Sistemas externos atrás de **interfaces de adaptador**, com **simulador** por omissão em desenvolvimento e testes. | Chamar as APIs reais diretamente: testes lentos, pagos e não determinísticos. | Testes determinísticos com os valores dos CT (ex.: 3 km e 12 km no CT-05.1). Trocar de fornecedor não altera o domínio. |
+| [ADR-006](../docs/adr/ADR-006-notificacoes-tempo-real.md) | Notificações **persistidas na BD**. A App do Voluntário faz **polling de 1 s** no 1.º incremento, com evolução para WebSockets (Laravel Reverb) e Web Push. | WebSockets desde o início: mais um servidor para gerir. Push nativo: exige app nativa. | Cumpre o RNF-04 (< 3 s) de forma simples e testável. Mais pedidos ao servidor (aceitável à escala de uma IPSS). |
+| [ADR-008](../docs/adr/ADR-008-area-utente-familiar.md) | **Área `/utente`** mobile-first para o utente e o familiar/cuidador (CR-03), com acesso pela BR-09 centralizado em `PerfilUtenteService::podeVer` e reutilização dos serviços do Portal. Antecipa parte do ADR-004. | Dar-lhes acesso ao Portal (pouco adequado a seniores); app separada (segunda *codebase*). | Utentes e familiares tratam dos transportes sem a IPSS; mais uma área a manter acessível; contas criadas pela IPSS (sem auto-registo). |
+| [ADR-007](../docs/adr/ADR-007-protecao-dados.md) | **TLS 1.3** em toda a aplicação, **campos sensíveis cifrados (AES-256)** com os *casts* `encrypted` do Laravel, autorização por perfil (*Policies*) e alojamento em região UE. | Encriptação total da BD apenas ao nível do disco: não protege contra acessos indevidos na aplicação. | Cumpre o RNF-05. Campos cifrados não são pesquisáveis por SQL: só se cifram dados de saúde e contactos, nunca chaves de pesquisa. |
 
 ### 2.6 Alinhamento com processo (OpenSpec)
 
@@ -316,5 +320,9 @@ O Portal Web não usa a API: as suas rotas web (`/portal/...`) chamam os mesmos 
 | UC-05.S1 | CT-05.1, CT-05.2, CT-05.3 | `POST /portal/matching`; `POST /api/v1/matching/execucoes` | Matching; Pedidos; Missoes; Notificacoes; Infraestrutura/Mapas | `tests/Feature/UC05/MatchingTest.php` |
 | UC-08.S1 | CT-08.1, CT-08.2 | `GET /voluntario`; `POST /api/v1/missoes/{id}/aceitacao`, `/checkins`, `/conclusao`; `GET /api/v1/notificacoes` | Missoes; BancoTempo; Notificacoes | `tests/Feature/UC08/RealizarMissaoTest.php` |
 | UC-11.S1 | CT-11.1, CT-11.2 | `POST /api/v1/b2b/hospital/eventos`; `GET /api/v1/notificacoes` | IntegracaoSaude; Missoes; Notificacoes; Infraestrutura/Mapas | `tests/Feature/UC11/AlertaFimConsultaTest.php` |
+| UC-01.S4 (CR-01) | CT-01.6, CT-01.7 | `POST /portal/pedidos/resumo`, `POST /portal/pedidos` (e equivalentes em `/utente`) | Pedidos; Missoes (App mostra a recolha) | `tests/Feature/UC01/HoraRecolhaTest.php` |
+| UC-01.S5 (CR-02) | CT-01.8, CT-01.9, CT-01.10 | `POST /portal/pedidos/resumo`, `POST /portal/pedidos` (e equivalentes em `/utente`) | Pedidos; Notificacoes | `tests/Feature/UC01/PedidoRecorrenteTest.php` |
+| UC-15.S1 (CR-03) | CT-15.1, CT-15.2, CT-15.3 | `GET /utente`, `GET /utente/u/{id}`, `…/pedidos/novo`, `POST …/pedidos/resumo`, `POST …/pedidos`, `GET …/pedidos/{p}`, `POST …/pedidos/{p}/cancelamento`, `GET`/`PUT …/perfil` | Área do Utente; Perfis; Pedidos | `tests/Feature/UC15/AreaFamiliarTest.php` |
+| UC-15.S2 (CR-03) | CT-15.4, CT-15.5 | as mesmas rotas `/utente` (o utente é encaminhado para a sua página) | Área do Utente; Perfis; Pedidos | `tests/Feature/UC15/AreaUtenteTest.php` |
 
 Rastreabilidade: caso de teste (SRS 3.6) → *scenario* com o mesmo ID em `openspec/specs/<capability>/spec.md` → teste Pest com o nome iniciado pelo ID → código no módulo indicado (`mobiassiste/app/Modules/<Modulo>`). As changes arquivadas estão em `openspec/changes/archive/`.

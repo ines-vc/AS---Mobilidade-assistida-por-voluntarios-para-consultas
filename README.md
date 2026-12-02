@@ -20,7 +20,7 @@ Jira: https://ua-team-1.atlassian.net/jira/software/projects/SCRUM/summary
 
 ## Aplicação (1.º incremento)
 
-Código em [`mobiassiste/`](mobiassiste/) — Laravel 13 + Blade/Tailwind + Pest (ver [ADR-001](docs/adr/ADR-001-stack.md)). Desenho: [`docs/design/E5-Desenho.md`](docs/design/E5-Desenho.md).
+Código em [`mobiassiste/`](mobiassiste/) — Laravel 13 + Blade/Tailwind + Pest (ver [ADR-001](docs/adr/ADR-001-stack.md)). Desenho: [`assets/E5-Desenho.md`](assets/E5-Desenho.md).
 
 Só é preciso Docker:
 

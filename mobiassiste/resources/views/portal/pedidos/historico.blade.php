@@ -30,7 +30,7 @@
                     <a href="{{ route('portal.pedidos.show', $pedido) }}" class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-5 shadow hover:shadow-lg">
                         <span>
                             <span class="block text-xl font-semibold">{{ $pedido->dataHoraLocal() }} · {{ $pedido->unidadeSaude->nome }}</span>
-                            <span class="text-slate-600">Consulta nº {{ $pedido->numero_consulta }}</span>
+                            <span class="text-slate-600">Consulta nº {{ $pedido->numero_consulta }}@if ($pedido->horaRecolhaLocal()) · recolha {{ $pedido->horaRecolhaLocal() }}@endif @if ($pedido->serie_id) · {{ $pedido->rotuloPeriodicidade() }}@endif</span>
                         </span>
                         <span class="rounded-full bg-slate-100 px-3 py-1 font-semibold" data-testid="estado-{{ $pedido->id }}">{{ $pedido->estado->value }}</span>
                     </a>

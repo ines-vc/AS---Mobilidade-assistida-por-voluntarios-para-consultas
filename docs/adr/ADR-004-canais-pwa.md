@@ -1,6 +1,6 @@
 # ADR-004: Uma aplicação web com áreas por perfil; App do Voluntário como PWA
 
-- **Estado:** Proposto (2026-11-18)
+- **Estado:** Aceite (2026-11-18); a área `/utente` e o perfil Familiar/Cuidador foram antecipados pelo ADR-008 (2026-12-02)
 - **Requisitos relacionados:** RNF-03, RT-1; restrição 4.3 (Web e Mobile, acessibilidade sénior)
 
 ## Contexto

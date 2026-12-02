@@ -16,15 +16,17 @@ class PedidoTransporte extends Model
     protected $table = 'pedidos_transporte';
 
     protected $fillable = [
-        'utente_id', 'unidade_saude_id', 'numero_consulta', 'data_hora_consulta', 'ponto_recolha',
+        'utente_id', 'unidade_saude_id', 'numero_consulta', 'data_hora_consulta', 'data_hora_recolha', 'ponto_recolha',
         'recolha_latitude', 'recolha_longitude', 'condicionantes', 'canal', 'criado_por', 'estado',
-        'motivo_cancelamento', 'cancelamento_tardio', 'cancelado_em',
+        'motivo_cancelamento', 'cancelamento_tardio', 'cancelado_em', 'serie_id', 'periodicidade', 'serie_fim',
     ];
 
     protected function casts(): array
     {
         return [
             'data_hora_consulta' => 'immutable_datetime',
+            'data_hora_recolha' => 'immutable_datetime',
+            'serie_fim' => 'immutable_date',
             'ponto_recolha' => 'encrypted',   // ADR-007
             'condicionantes' => 'encrypted',  // ADR-007
             'recolha_latitude' => 'float',
@@ -59,5 +61,28 @@ class PedidoTransporte extends Model
     public function dataHoraLocal(): string
     {
         return $this->data_hora_consulta->timezone(config('mobiassiste.fuso_local'))->format('d/m/Y H:i');
+    }
+
+    /** Hora de recolha em hora local (BR-07), ou null em pedidos anteriores ao CR-01. */
+    public function horaRecolhaLocal(): ?string
+    {
+        return $this->data_hora_recolha?->timezone(config('mobiassiste.fuso_local'))->format('H:i');
+    }
+
+    /** Hora da viagem: a recolha (BR-07) ou, se não existir, a consulta. */
+    public function horaViagem(): \Carbon\CarbonImmutable
+    {
+        return $this->data_hora_recolha ?? $this->data_hora_consulta;
+    }
+
+    /** Nº de pedidos da série de consultas recorrentes (BR-08). */
+    public function totalSerie(): int
+    {
+        return $this->serie_id ? self::where('serie_id', $this->serie_id)->count() : 1;
+    }
+
+    public function rotuloPeriodicidade(): ?string
+    {
+        return $this->periodicidade ? config('mobiassiste.periodicidades')[$this->periodicidade] ?? $this->periodicidade : null;
     }
 }

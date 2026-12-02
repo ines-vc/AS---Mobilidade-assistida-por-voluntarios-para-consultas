@@ -6,4 +6,8 @@ return [
 
     // Adaptadores de sistemas externos (ADR-005): 'simulador' | 'google' (futuro).
     'mapas' => env('MOBIASSISTE_MAPAS', 'simulador'),
+
+    // BR-08: periodicidades das consultas recorrentes e limite da série.
+    'periodicidades' => ['semanal' => 'Semanal', 'quinzenal' => 'Quinzenal', 'mensal' => 'Mensal'],
+    'recorrencia_max_meses' => 12,
 ];

@@ -13,18 +13,33 @@ use Illuminate\Validation\Rule;
 /** UC-02 Gerir Perfil do Utente e Mobilidade. */
 class PerfilUtenteService
 {
-    /** @return Collection<int, Utente> técnico social → utentes da sua IPSS; operador/gestor → todos (ADR-007). */
+    /**
+     * Utentes a que o utilizador tem acesso (ADR-007, BR-09):
+     * técnico social → utentes da sua IPSS; familiar → utentes associados; utente → o próprio;
+     * operador/gestor da IPSS → todos.
+     *
+     * @return Collection<int, Utente>
+     */
     public function utentesVisiveisPara(User $user): Collection
     {
         return Utente::with('ipss')
             ->when($user->perfil === Perfil::TecnicoSocial, fn ($q) => $q->where('ipss_id', $user->ipss_id))
+            ->when($user->perfil === Perfil::Familiar, fn ($q) => $q->whereIn('id', $user->utentesACargo()->select('utentes.id')))
+            ->when($user->perfil === Perfil::Utente, fn ($q) => $q->where('id', $user->utente_id))
+            ->when($user->perfil === Perfil::Voluntario, fn ($q) => $q->whereRaw('1 = 0'))
             ->orderBy('nome')
             ->get();
     }
 
     public function podeVer(User $user, Utente $utente): bool
     {
-        return $user->perfil !== Perfil::TecnicoSocial || $utente->ipss_id === $user->ipss_id;
+        return match ($user->perfil) {
+            Perfil::TecnicoSocial => $utente->ipss_id === $user->ipss_id,
+            Perfil::Familiar => $user->utentesACargo()->whereKey($utente->id)->exists(),
+            Perfil::Utente => $user->utente_id === $utente->id,
+            Perfil::OperadorIpss, Perfil::GestorIpss => true,
+            default => false,
+        };
     }
 
     /**

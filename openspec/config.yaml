@@ -11,11 +11,12 @@ context: |
   - Integração via Webhooks/API REST com Sistemas Hospitalares (alertas B2B de entrada e fim de consulta), serviço de mapas (distâncias e rotas), API Táxi/TVDE (operador de recurso) e Plataforma Municipal de Recompensas (Banco de Tempo).
   - Exclusões: transporte de emergência médica (INEM/112) e gestão financeira/mecânica de veículos privados dos voluntários.
   Requisitos com impacto na arquitetura: matching < 5 s sem chamadas externas no cálculo (RNF-01); páginas e formulários < 2 s (RNF-02); notificação B2B na App < 3 s (RNF-04); dados sensíveis cifrados e acesso por perfil (RNF-05); aplicação testável com Playwright (seletores data-testid, BD reposta por teste).
-  Arquitetura: docs/design/E5-Desenho.md. Monólito modular Laravel em camadas (UI → Controllers/API → Serviços de domínio → Infraestrutura), código em mobiassiste/app/Modules/<Modulo>.
-  Módulos (1.º incremento): IdentidadeAcesso, Perfis, Pedidos, Matching, Missoes, BancoTempo, IntegracaoSaude, Notificacoes; Infraestrutura/Mapas (adaptador + simulador). Futuro: FrotaParceiros, OperadoresRecurso, Credenciacao, Metricas.
-  Decisões: docs/adr/ (ADR-001 stack: Laravel 13 + Blade/Tailwind + SQLite/PostgreSQL, testes com Pest; ADR-003 monólito modular + API REST; ADR-004 web app por perfil + PWA do voluntário; ADR-005 adaptadores com simulador; ADR-006 notificações persistidas com polling; ADR-007 proteção de dados).
-  Contrato da API: docs/design/E5-Desenho.md, secção 3.1 (/api/v1). Não criar endpoints fora do contrato.
+  Arquitetura: assets/E5-Desenho.md. Monólito modular Laravel em camadas (UI → Controllers/API → Serviços de domínio → Infraestrutura), código em mobiassiste/app/Modules/<Modulo>.
+  Módulos (1.º incremento): IdentidadeAcesso, Perfis, Pedidos, Matching, Missoes, BancoTempo, IntegracaoSaude, Notificacoes, AreaUtente (CR-03); Infraestrutura/Mapas (adaptador + simulador). Futuro: FrotaParceiros, OperadoresRecurso, Credenciacao, Metricas.
+  Decisões: docs/adr/ (ADR-001 stack: Laravel 13 + Blade/Tailwind + SQLite/PostgreSQL, testes com Pest; ADR-003 monólito modular + API REST; ADR-004 web app por perfil + PWA do voluntário; ADR-005 adaptadores com simulador; ADR-006 notificações persistidas com polling; ADR-007 proteção de dados; ADR-008 área do utente e do familiar).
+  Contrato da API: assets/E5-Desenho.md, secção 3.1 (/api/v1). Não criar endpoints fora do contrato.
   Integrações (Serviço de mapas, Sistema Hospitalar, Táxi/TVDE, Plataforma Municipal) através de adaptadores, com simulador.
+  Change requests aprovados: docs/srs/CR-alteracoes-SRS.md (CR-01 hora de recolha, CR-02 consultas recorrentes, CR-03 área do utente/familiar; BR-07 a BR-09, UC-15).
   Idioma: Escrever todos os artefactos, descrições e tarefas em Português de Portugal.
 
 rules:

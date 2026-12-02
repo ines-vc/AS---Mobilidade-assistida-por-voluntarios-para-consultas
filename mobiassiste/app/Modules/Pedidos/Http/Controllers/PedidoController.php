@@ -16,7 +16,7 @@ use Illuminate\View\View;
 /** UC-01 Solicitar, UC-03 Consultar e UC-04 Cancelar (Portal Web). */
 class PedidoController extends Controller
 {
-    private const CAMPOS = ['utente_id', 'unidade_saude_id', 'data', 'hora', 'numero_consulta', 'ponto_recolha', 'condicionantes'];
+    public const CAMPOS = ['utente_id', 'unidade_saude_id', 'data', 'hora', 'hora_recolha', 'numero_consulta', 'ponto_recolha', 'condicionantes', 'recorrente', 'periodicidade', 'data_fim'];
 
     public function __construct(
         private readonly PedidoService $pedidos,

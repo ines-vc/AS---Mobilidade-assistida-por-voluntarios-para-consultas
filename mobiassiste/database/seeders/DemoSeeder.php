@@ -44,7 +44,7 @@ class DemoSeeder extends Seeder
         ]);
 
         // CT-01.1 / CT-01.3
-        Utente::updateOrCreate(['nome' => 'Benedita Sousa'], [
+        $benedita = Utente::updateOrCreate(['nome' => 'Benedita Sousa'], [
             'ipss_id' => $lar->id, 'grau_mobilidade' => 'ligeira', 'condicionantes' => null,
             'morada_recolha' => 'Rua do Lar São José, 12, 3810-100 Aveiro', 'latitude' => $lat, 'longitude' => $lng,
         ]);
@@ -53,6 +53,11 @@ class DemoSeeder extends Seeder
             'ipss_id' => $lar->id, 'grau_mobilidade' => 'moderada', 'condicionantes' => 'Usa canadianas',
             'morada_recolha' => 'Rua das Flores, 5, 3810-200 Aveiro', 'latitude' => $lat, 'longitude' => $lng,
         ]);
+        // UC-15 (CR-03): conta da própria Benedita e da familiar Joana Sousa, associada pela IPSS (CT-15.1, CT-15.4)
+        $this->user('benedita@mobiassiste.pt', 'Benedita Sousa', Perfil::Utente, null, $benedita->id);
+        $this->user('familiar@mobiassiste.pt', 'Joana Sousa', Perfil::Familiar)
+            ->utentesACargo()->syncWithoutDetaching([$benedita->id]);
+
         // CT-03.1: 1 Pendente, 1 Atribuído e 3 Concluídos
         $maria = Utente::updateOrCreate(['nome' => 'Maria Ferreira'], [
             'ipss_id' => $lar->id, 'grau_mobilidade' => 'ligeira', 'condicionantes' => null,
@@ -63,10 +68,10 @@ class DemoSeeder extends Seeder
         }
     }
 
-    private function user(string $email, string $nome, Perfil $perfil, ?int $ipssId = null): User
+    private function user(string $email, string $nome, Perfil $perfil, ?int $ipssId = null, ?int $utenteId = null): User
     {
         return User::updateOrCreate(['email' => $email], [
-            'name' => $nome, 'password' => 'password', 'perfil' => $perfil, 'ipss_id' => $ipssId,
+            'name' => $nome, 'password' => 'password', 'perfil' => $perfil, 'ipss_id' => $ipssId, 'utente_id' => $utenteId,
         ]);
     }
 
@@ -75,7 +80,7 @@ class DemoSeeder extends Seeder
         $hospital = UnidadeSaude::where('nome', 'Hospital de Aveiro')->firstOrFail();
         $pedido = fn (EstadoPedido $estado, $quando, string $numero) => PedidoTransporte::create([
             'utente_id' => $maria->id, 'unidade_saude_id' => $hospital->id, 'numero_consulta' => $numero,
-            'data_hora_consulta' => $quando, 'ponto_recolha' => $maria->morada_recolha,
+            'data_hora_consulta' => $quando, 'data_hora_recolha' => $quando->copy()->subMinutes(45), 'ponto_recolha' => $maria->morada_recolha,
             'recolha_latitude' => $maria->latitude, 'recolha_longitude' => $maria->longitude,
             'canal' => 'portal', 'criado_por' => $tecnico->id, 'estado' => $estado,
         ]);

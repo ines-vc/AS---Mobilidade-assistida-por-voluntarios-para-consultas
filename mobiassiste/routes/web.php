@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\AreaUtente\Http\Controllers\AreaUtenteController;
 use App\Modules\IdentidadeAcesso\Http\Controllers\LoginController;
 use App\Modules\IntegracaoSaude\Http\Controllers\UnidadeSaudeController;
 use App\Modules\Matching\Http\Controllers\MatchingController;
@@ -52,4 +53,19 @@ Route::prefix('voluntario')->name('voluntario.')
     ->middleware(['auth', 'perfil:voluntario'])
     ->group(function () {
         Route::get('/', [VoluntarioAppController::class, 'inicio'])->name('inicio');
+    });
+
+// Área do Utente e do Familiar/Cuidador (UC-15, CR-03; ADR-004): mobile-first, acesso pela BR-09.
+Route::prefix('utente')->name('utente.')
+    ->middleware(['auth', 'perfil:utente,familiar'])
+    ->group(function () {
+        Route::get('/', [AreaUtenteController::class, 'inicio'])->name('inicio');
+        Route::get('/u/{utente}', [AreaUtenteController::class, 'painel'])->name('painel');
+        Route::get('/u/{utente}/pedidos/novo', [AreaUtenteController::class, 'novoPedido'])->name('pedido.novo');
+        Route::post('/u/{utente}/pedidos/resumo', [AreaUtenteController::class, 'resumo'])->name('pedido.resumo');
+        Route::post('/u/{utente}/pedidos', [AreaUtenteController::class, 'guardarPedido'])->name('pedido.guardar');
+        Route::get('/u/{utente}/pedidos/{pedido}', [AreaUtenteController::class, 'pedido'])->name('pedido');
+        Route::post('/u/{utente}/pedidos/{pedido}/cancelamento', [AreaUtenteController::class, 'cancelar'])->name('pedido.cancelar');
+        Route::get('/u/{utente}/perfil', [AreaUtenteController::class, 'perfil'])->name('perfil');
+        Route::put('/u/{utente}/perfil', [AreaUtenteController::class, 'guardarPerfil'])->name('perfil.guardar');
     });

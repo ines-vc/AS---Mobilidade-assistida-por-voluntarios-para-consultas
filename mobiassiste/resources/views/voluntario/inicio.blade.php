@@ -14,7 +14,7 @@
             <p class="text-sm font-semibold uppercase tracking-wide text-teal-700" data-testid="estado-missao-{{ $m->id }}">{{ $m->estado->value }}</p>
             <p class="mt-1 text-xl font-bold">{{ $m->pedido->utente->nome }}</p>
             <p class="text-slate-700">{{ $m->pedido->dataHoraLocal() }} · {{ $m->pedido->unidadeSaude->nome }}</p>
-            <p class="text-slate-600">Recolha: {{ $m->pedido->ponto_recolha }}</p>
+            <p class="text-slate-600">Recolha{{ $m->pedido->horaRecolhaLocal() ? ' às '.$m->pedido->horaRecolhaLocal() : '' }}: {{ $m->pedido->ponto_recolha }}</p>
             @if ($m->pedido->condicionantes)
                 <p class="text-slate-600">Condicionantes: {{ $m->pedido->condicionantes }}</p>
             @endif
