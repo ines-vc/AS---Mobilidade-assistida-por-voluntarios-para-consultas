@@ -63,3 +63,16 @@ test('UC-11 Evento com assinatura inválida é recusado sem alterar a missão', 
     expect($missao->refresh()->fim_consulta_em)->toBeNull()
         ->and(Notificacao::where('user_id', $carlos->user_id)->exists())->toBeFalse();
 });
+
+test('UC-11 Notificação criada no mesmo segundo do último polling é entregue', function () {
+    [$carlos] = missaoEmConsulta48213();
+    Sanctum::actingAs($carlos->user);
+    $this->travelTo(now()->startOfSecond()->addMilliseconds(100));
+    enviarEventoB2B(hospitalAveiro(), eventoFimConsulta('48213'))->assertStatus(202);
+
+    // O polling anterior terminou 500 ms depois, ainda no mesmo segundo
+    $desde = now()->addMilliseconds(500)->toIso8601ZuluString('millisecond');
+    $notificacoes = $this->getJson('/api/v1/notificacoes?desde='.urlencode($desde))->json('notificacoes');
+
+    expect(collect($notificacoes)->pluck('tipo'))->toContain('fim_consulta');
+});

@@ -13,7 +13,7 @@ context: |
   Requisitos com impacto na arquitetura: matching < 5 s sem chamadas externas no cálculo (RNF-01); páginas e formulários < 2 s (RNF-02); notificação B2B na App < 3 s (RNF-04); dados sensíveis cifrados e acesso por perfil (RNF-05); aplicação testável com Playwright (seletores data-testid, BD reposta por teste).
   Arquitetura: assets/E5-Desenho.md. Monólito modular Laravel em camadas (UI → Controllers/API → Serviços de domínio → Infraestrutura), código em mobiassiste/app/Modules/<Modulo>.
   Módulos (1.º incremento): IdentidadeAcesso, Perfis, Pedidos, Matching, Missoes, BancoTempo, IntegracaoSaude, Notificacoes, AreaUtente (CR-03); Infraestrutura/Mapas (adaptador + simulador). Futuro: FrotaParceiros, OperadoresRecurso, Credenciacao, Metricas.
-  Decisões: docs/adr/ (ADR-001 stack: Laravel 13 + Blade/Tailwind + SQLite/PostgreSQL, testes com Pest; ADR-003 monólito modular + API REST; ADR-004 web app por perfil + PWA do voluntário; ADR-005 adaptadores com simulador; ADR-006 notificações persistidas com polling; ADR-007 proteção de dados; ADR-008 área do utente e do familiar).
+  Decisões: docs/adr/ (ADR-002 estratégia de teste: Pest + Playwright API e ponta a ponta, pipeline em .github/workflows/ci.yml; ADR-001 stack: Laravel 13 + Blade/Tailwind + SQLite/PostgreSQL, testes com Pest; ADR-003 monólito modular + API REST; ADR-004 web app por perfil + PWA do voluntário; ADR-005 adaptadores com simulador; ADR-006 notificações persistidas com polling; ADR-007 proteção de dados; ADR-008 área do utente e do familiar).
   Contrato da API: assets/E5-Desenho.md, secção 3.1 (/api/v1). Não criar endpoints fora do contrato.
   Integrações (Serviço de mapas, Sistema Hospitalar, Táxi/TVDE, Plataforma Municipal) através de adaptadores, com simulador.
   Change requests aprovados: docs/srs/CR-alteracoes-SRS.md (CR-01 hora de recolha, CR-02 consultas recorrentes, CR-03 área do utente/familiar; BR-07 a BR-09, UC-15).
@@ -23,10 +23,12 @@ rules:
   proposal:
     - Referenciar explicitamente o ID do Slice (ex. UC-01.S1) e os fluxos da SRS cobertos.
     - Indicar o valor entregue ao utilizador/negócio de ponta a ponta.
+    - Se a change implementa um CR, o Why remete para docs/cr/CR-nn.md, sem repetir a justificação.
   specs:
     - Usar os IDs da SRS nos nomes dos requirements (ex. UC-01 Solicitar transporte assistido) e nos nomes dos scenarios (ex. CT-01.1 Agendamento válido).
     - Referenciar entre parênteses as Business Rules (BR-nn) e Requisitos Não Funcionais (RNF-nn) aplicáveis nos requirements SHALL.
     - Cada Scenario deve traduzir diretamente um Caso de Teste (DADO/QUANDO/ENTÃO) da secção 3.6 da SRS; o DADO integra a condição WHEN.
+    - Para alterar um requirement existente, usar MODIFIED com o bloco completo (cabeçalho, texto e todos os scenarios); nunca ADDED com o mesmo nome.
   design:
     - Alinhar entidades e atributos com o Modelo do Domínio (secção 5 da SRS) e respeitar as restrições da secção 4.3.
     - Indicar os módulos (E5 2.3) e, se houver API, os endpoints afetados.
@@ -36,3 +38,4 @@ rules:
     - Uma tarefa de teste por scenario.
     - O nome de cada teste de scenario começa pelo ID do caso de teste (CT-nn.k); testes adicionais de esqueleto ou de verificação técnica usam prefixo explícito (ex. Esqueleto:, UC-nn).
     - Os testes do slice passam antes do arquivo.
+    - Para cada scenario, um teste Playwright com o ID CT no título (nível indicado no ADR-002: API em e2e/api ou ponta a ponta em e2e/); os testes passam antes do arquivo.

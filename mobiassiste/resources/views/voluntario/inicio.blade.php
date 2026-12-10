@@ -42,7 +42,7 @@
 
     <h2 class="mb-3 mt-8 text-xl font-semibold">Notificações</h2>
     @forelse ($notificacoes as $n)
-        <div class="mb-3 rounded-xl border-l-4 border-teal-600 bg-white p-4 shadow" data-testid="notificacao-{{ $n->tipo }}">
+        <div class="mb-3 rounded-xl border-l-4 border-teal-600 bg-white p-4 shadow" data-testid="notificacao-{{ $n->tipo }}" data-notificacao-id="{{ $n->id }}">
             <p class="font-semibold">{{ $n->titulo }}</p>
             <p class="text-slate-700">{{ $n->mensagem }}</p>
             @if (! empty($n->dados['url_rota']))
@@ -75,7 +75,8 @@
         });
     });
 
-    // Polling de notificações a cada 1 s (ADR-006, RNF-04).
+    // Polling de notificações a cada 1 s (ADR-006, RNF-04). Recarrega só quando chega uma notificação ainda não mostrada.
+    const vistas = new Set([...document.querySelectorAll('[data-notificacao-id]')].map((el) => Number(el.dataset.notificacaoId)));
     let desde = new Date().toISOString();
     setInterval(async () => {
         try {
@@ -83,7 +84,7 @@
             if (!r.ok) return;
             const dados = await r.json();
             desde = dados.agora;
-            if (dados.notificacoes.length > 0) location.reload();
+            if (dados.notificacoes.some((n) => !vistas.has(n.id))) location.reload();
         } catch (_) { /* sem rede: tenta no próximo ciclo */ }
     }, 1000);
 })();
