@@ -2,7 +2,7 @@ schema: spec-driven
 
 context: |
   Projeto MobiAssiste: plataforma digital multicanal (Portal Web e App do Voluntário em PWA) promovida por uma IPSS para gestão de transporte assistido "porta-a-porta" de idosos e cidadãos com mobilidade reduzida (ligeira, moderada ou severa) a consultas médicas não urgentes.
-  Fonte de requisitos: SRS (assets/E4-SRS/E4_SRS.pdf) — casos de utilização (3.4), slices (3.5), casos de teste (3.6), regras de negócio (4.1), RNF (4.2), restrições (4.3).
+  Fonte de requisitos: SRS em Markdown (docs/srs/E4b-SRS.md; original em assets/E4-SRS/E4_SRS.pdf) — casos de utilização (3.4), slices (3.5), casos de teste (3.6), regras de negócio (4.1), RNF (4.2), restrições (4.3).
   Atores principais: Utente, Técnico Social (Lares/ERPI), Familiar/Cuidador, Gestor da IPSS, Condutor Voluntário, Responsável da Unidade de Saúde e Sistema Hospitalar (API B2B).
   Conceitos centrais do domínio: Utente, PedidoTransporte, Voluntario, ViaturaAdaptada, FrotaHibrida, OperadorRecurso (Táxi/TVDE), ConsultaMedica, NotificacaoB2B, BancoTempo e Voucher.
   Restrições e integrações:
@@ -16,7 +16,7 @@ context: |
   Decisões: docs/adr/ (ADR-002 estratégia de teste: Pest + Playwright API e ponta a ponta, pipeline em .github/workflows/ci.yml; ADR-001 stack: Laravel 13 + Blade/Tailwind + SQLite/PostgreSQL, testes com Pest; ADR-003 monólito modular + API REST; ADR-004 web app por perfil + PWA do voluntário; ADR-005 adaptadores com simulador; ADR-006 notificações persistidas com polling; ADR-007 proteção de dados; ADR-008 área do utente e do familiar).
   Contrato da API: assets/E5-Desenho.md, secção 3.1 (/api/v1). Não criar endpoints fora do contrato.
   Integrações (Serviço de mapas, Sistema Hospitalar, Táxi/TVDE, Plataforma Municipal) através de adaptadores, com simulador.
-  Change requests aprovados: docs/srs/CR-alteracoes-SRS.md (CR-01 hora de recolha, CR-02 consultas recorrentes, CR-03 área do utente/familiar; BR-07 a BR-09, UC-15).
+  Pedidos de alteração: docs/cr/ (CR-01 hora de recolha, BR-07). Melhorias integradas: consultas recorrentes (BR-08) e área do utente/familiar (UC-15, BR-09).
   Idioma: Escrever todos os artefactos, descrições e tarefas em Português de Portugal.
 
 rules:
