@@ -11,6 +11,12 @@ return Application::configure(basePath: dirname(__DIR__))
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        then: function () {
+            // Apoio aos testes de ponta a ponta (ADR-002): só existe no ambiente e2e, nunca em produção.
+            if (app()->environment('e2e')) {
+                \Illuminate\Support\Facades\Route::middleware('api')->prefix('_e2e')->group(base_path('routes/e2e.php'));
+            }
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Confiar no proxy/túnel HTTPS (ex.: cloudflared, load balancer) para gerar URLs https:// corretos.

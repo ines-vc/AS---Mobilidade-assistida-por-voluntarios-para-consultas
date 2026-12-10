@@ -1,0 +1,75 @@
+# Pipeline de integração contínua (ADR-002): em cada pull request e em cada integração no main.
+# Verificações obrigatórias: compilação, testes (Pest + Playwright dos dois incrementos) e openspec validate --strict.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  openspec:
+    name: OpenSpec (validate --strict)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npx -y @fission-ai/openspec@1.13.0 validate --all --strict --no-interactive
+        env:
+          OPENSPEC_TELEMETRY: 0
+
+  testes:
+    name: Compilação e testes (Pest + Playwright)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobiassiste
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_sqlite, sqlite3, zip
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobiassiste/package-lock.json
+
+      - name: Dependências
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          npm ci
+
+      - name: Configuração
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Compilação (assets)
+        run: npm run build
+
+      - name: Testes de funcionalidade (Pest)
+        run: php artisan test
+
+      - name: Navegador do Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Testes à API e de ponta a ponta (Playwright)
+        run: npx playwright test
+        env:
+          CI: true
+
+      - name: Relatório do Playwright
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: mobiassiste/playwright-report/
+          retention-days: 14

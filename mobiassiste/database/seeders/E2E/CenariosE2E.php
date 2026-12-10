@@ -1,0 +1,169 @@
+<?php
+
+namespace Database\Seeders\E2E;
+
+use App\Models\User;
+use App\Modules\IntegracaoSaude\Models\UnidadeSaude;
+use App\Modules\Missoes\EstadoMissao;
+use App\Modules\Missoes\Models\Missao;
+use App\Modules\Missoes\Models\Voluntario;
+use App\Modules\Notificacoes\Services\NotificacaoService;
+use App\Modules\Pedidos\EstadoPedido;
+use App\Modules\Pedidos\Models\PedidoTransporte;
+use App\Modules\Perfis\Models\Utente;
+use Carbon\CarbonImmutable;
+use InvalidArgumentException;
+
+/**
+ * Cenários dos testes Playwright (ADR-002). Partem sempre da BD reposta com o DemoSeeder
+ * (contas de teste, Benedita Sousa, Gervásio Silva, Maria Ferreira, voluntários a 3 e 12 km)
+ * e acrescentam os dados do caso de teste. Devolvem os ids e tokens de que o teste precisa.
+ */
+class CenariosE2E
+{
+    public function preparar(string $nome): array
+    {
+        $metodo = lcfirst(str_replace(' ', '', ucwords(str_replace('-', ' ', $nome))));
+        if (! method_exists($this, $metodo)) {
+            throw new InvalidArgumentException("Cenário desconhecido: {$nome}");
+        }
+
+        return ['cenario' => $nome, ...$this->{$metodo}()];
+    }
+
+    /** Só os dados do DemoSeeder. */
+    protected function base(): array
+    {
+        return [
+            'utentes' => Utente::pluck('id', 'nome'),
+            'unidade_aveiro' => $this->hospital()->id,
+        ];
+    }
+
+    /** CT-05.1: pedido "Pendente de Triagem" da Benedita (mobilidade ligeira). */
+    protected function matchingBenedita(): array
+    {
+        PedidoTransporte::where('estado', EstadoPedido::PendenteTriagem)->delete(); // só o pedido do CT-05.1
+        $pedido = $this->pedido('Benedita Sousa', EstadoPedido::PendenteTriagem, now()->toImmutable()->addDays(3)->setTime(10, 30));
+
+        return ['pedido_id' => $pedido->id];
+    }
+
+    /** CT-05.3: Gervásio com mobilidade severa e só voluntários com veículo próprio. */
+    protected function matchingSeveraSemAdaptada(): array
+    {
+        Utente::where('nome', 'Gervásio Silva')->first()->update(['grau_mobilidade' => 'severa', 'condicionantes' => 'cadeira de rodas não dobrável, requer rampa']);
+        $pedido = $this->pedido('Gervásio Silva', EstadoPedido::PendenteTriagem, now()->toImmutable()->addDays(3)->setTime(10, 30));
+
+        return ['pedido_id' => $pedido->id];
+    }
+
+    /** CT-05.2: 100 pedidos "Pendente de Triagem" e token do Gestor da IPSS para a API. */
+    protected function cemPedidos(): array
+    {
+        PedidoTransporte::where('estado', EstadoPedido::PendenteTriagem)->delete();
+        for ($dia = 1; $dia <= 100; $dia++) {
+            $this->pedido('Benedita Sousa', EstadoPedido::PendenteTriagem, now()->toImmutable()->addDays($dia)->setTime(10, 30), (string) (60000 + $dia));
+        }
+
+        return ['token_gestor' => $this->token('gestor@mobiassiste.pt')];
+    }
+
+    /** CT-08.2: missão "Atribuída" ao Carlos (3 km), com a notificação de nova missão. */
+    protected function missaoAtribuida(): array
+    {
+        $missao = $this->missao(EstadoMissao::Atribuida, now()->toImmutable()->addDay()->setTime(10, 30));
+        app(NotificacaoService::class)->notificar($this->carlos()->user, 'missao_atribuida', 'Nova missão atribuída',
+            'Transporte de Benedita Sousa. Abra a App para aceitar.', ['missao_id' => $missao->id]);
+
+        return ['missao_id' => $missao->id, 'token_voluntario' => $this->token('voluntario@mobiassiste.pt')];
+    }
+
+    /** CT-08.1: missão "Em Regresso" com recolha há 2h10; concluir agora dá 2h10 de serviço. */
+    protected function missaoEmRegresso(): array
+    {
+        $agora = now()->toImmutable();
+        $missao = $this->missao(EstadoMissao::EmRegresso, $agora->subMinutes(70), [
+            'aceite_em' => $agora->subHours(3), 'recolha_em' => $agora->subMinutes(130),
+            'chegada_em' => $agora->subMinutes(80), 'regresso_em' => $agora->subMinutes(10),
+        ]);
+
+        return ['missao_id' => $missao->id, 'token_voluntario' => $this->token('voluntario@mobiassiste.pt')];
+    }
+
+    /** CT-11.1 / CT-11.2: utente na consulta nº 48213 do Hospital de Aveiro, voluntário libertado. */
+    protected function missaoEmConsulta(): array
+    {
+        $agora = now()->toImmutable();
+        $missao = $this->missao(EstadoMissao::EmConsulta, $agora->subMinutes(30), [
+            'aceite_em' => $agora->subDay(), 'recolha_em' => $agora->subMinutes(75), 'chegada_em' => $agora->subMinutes(35),
+        ], '48213');
+        $hospital = $this->hospital();
+
+        return [
+            'missao_id' => $missao->id,
+            'token_voluntario' => $this->token('voluntario@mobiassiste.pt'),
+            'unidade_id' => $hospital->id,
+            'segredo_b2b' => $hospital->segredo_b2b,
+        ];
+    }
+
+    /** CT-15.5: a Benedita tem 2 pedidos e o Gervásio tem 1. */
+    protected function utenteDoisPedidos(): array
+    {
+        $p1 = $this->pedido('Benedita Sousa', EstadoPedido::PendenteTriagem, now()->toImmutable()->addDays(4)->setTime(10, 30), '71001');
+        $this->pedido('Benedita Sousa', EstadoPedido::PendenteTriagem, now()->toImmutable()->addDays(8)->setTime(10, 30), '71002');
+        $g = $this->pedido('Gervásio Silva', EstadoPedido::PendenteTriagem, now()->toImmutable()->addDays(6)->setTime(10, 30), '71003');
+
+        return ['pedido_benedita' => $p1->id, 'pedido_gervasio' => $g->id];
+    }
+
+    // ------------------------------------------------------------------ apoio
+
+    protected function hospital(): UnidadeSaude
+    {
+        return UnidadeSaude::where('nome', 'Hospital de Aveiro')->firstOrFail();
+    }
+
+    protected function carlos(): Voluntario
+    {
+        return Voluntario::where('nome', 'Carlos Mendes')->firstOrFail();
+    }
+
+    protected function token(string $email): string
+    {
+        return User::where('email', $email)->firstOrFail()->createToken('e2e')->plainTextToken;
+    }
+
+    /** Pedido com a consulta em hora local e a recolha 45 min antes (BR-07). */
+    protected function pedido(string $utente, EstadoPedido $estado, CarbonImmutable $consultaLocal, string $numero = '48213', ?CarbonImmutable $recolha = null): PedidoTransporte
+    {
+        $u = Utente::where('nome', $utente)->firstOrFail();
+        $consulta = $consultaLocal->shiftTimezone(config('mobiassiste.fuso_local'))->utc();
+
+        return PedidoTransporte::create([
+            'utente_id' => $u->id, 'unidade_saude_id' => $this->hospital()->id, 'numero_consulta' => $numero,
+            'data_hora_consulta' => $consulta, 'data_hora_recolha' => $recolha ?? $consulta->subMinutes(45),
+            'ponto_recolha' => $u->morada_recolha, 'recolha_latitude' => $u->latitude, 'recolha_longitude' => $u->longitude,
+            'canal' => 'portal', 'criado_por' => User::where('email', 'tecnico@mobiassiste.pt')->value('id'), 'estado' => $estado,
+        ]);
+    }
+
+    /** Missão do Carlos para um pedido da Benedita; $consulta em UTC (relativa a agora). */
+    protected function missao(EstadoMissao $estado, CarbonImmutable $consulta, array $carimbos = [], string $numero = '48213'): Missao
+    {
+        $u = Utente::where('nome', 'Benedita Sousa')->firstOrFail();
+        $pedido = PedidoTransporte::create([
+            'utente_id' => $u->id, 'unidade_saude_id' => $this->hospital()->id, 'numero_consulta' => $numero,
+            'data_hora_consulta' => $consulta, 'data_hora_recolha' => $consulta->subMinutes(45),
+            'ponto_recolha' => $u->morada_recolha, 'recolha_latitude' => $u->latitude, 'recolha_longitude' => $u->longitude,
+            'canal' => 'portal', 'criado_por' => User::where('email', 'tecnico@mobiassiste.pt')->value('id'),
+            'estado' => EstadoPedido::Atribuido,
+        ]);
+
+        return Missao::create([
+            'pedido_id' => $pedido->id, 'voluntario_id' => $this->carlos()->id, 'estado' => $estado,
+            'distancia_km' => 3, 'atribuida_em' => now()->subDays(2), ...$carimbos,
+        ]);
+    }
+}
