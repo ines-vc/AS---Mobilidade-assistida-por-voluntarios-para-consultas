@@ -108,6 +108,16 @@ class CenariosE2E
         ];
     }
 
+    /** CT-04.2 (CR-01): pedido "Atribuído" ao Carlos com recolha daqui a 1 h e consulta daqui a 2 h. */
+    protected function cancelamentoTardioRecolha(): array
+    {
+        $agora = now()->toImmutable();
+        $missao = $this->missao(EstadoMissao::Aceite, $agora->addHours(2), ['aceite_em' => $agora->subDay()]);
+        $missao->pedido->update(['data_hora_recolha' => $agora->addHour()]);
+
+        return ['pedido_id' => $missao->pedido_id, 'missao_id' => $missao->id];
+    }
+
     /** CT-15.5: a Benedita tem 2 pedidos e o Gervásio tem 1. */
     protected function utenteDoisPedidos(): array
     {

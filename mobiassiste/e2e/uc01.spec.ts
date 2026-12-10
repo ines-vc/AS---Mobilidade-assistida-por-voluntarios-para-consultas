@@ -23,6 +23,7 @@ test('CT-01.1 Agendamento válido fica Pendente de Triagem', async ({ page }) =>
 
     await expect(page.getByTestId('confirmacao-pedido')).toContainText('Pedido registado com sucesso');
     await expect(page.getByTestId('estado-pedido')).toHaveText('Pendente de Triagem');
+    await expect(page.getByTestId('hora-recolha-pedido')).toHaveText('09:45'); // CR-01
 });
 
 test('CT-01.2 Confirmação em menos de 2 segundos', async ({ page }) => {

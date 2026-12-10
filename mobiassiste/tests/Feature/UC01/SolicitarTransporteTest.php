@@ -29,6 +29,7 @@ test('CT-01.1 Agendamento válido fica Pendente de Triagem', function () {
     expect($pedido->estado)->toBe(EstadoPedido::PendenteTriagem)
         ->and($pedido->utente_id)->toBe($benedita->id)
         ->and($pedido->numero_consulta)->toBe('48213')
+        ->and($pedido->horaRecolhaLocal())->toBe('09:45') // CR-01
         ->and($pedido->unidadeSaude->nome)->toBe('Hospital de Aveiro');
 
     $resposta->assertOk()

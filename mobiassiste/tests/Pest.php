@@ -74,11 +74,11 @@ function voluntario(string $nome, float $km, string $veiculo = 'proprio'): Volun
     ]);
 }
 
-function pedido(Utente $utente, EstadoPedido $estado, CarbonImmutable $consulta, string $numero = '48213'): PedidoTransporte
+function pedido(Utente $utente, EstadoPedido $estado, CarbonImmutable $consulta, string $numero = '48213', ?CarbonImmutable $recolha = null): PedidoTransporte
 {
     return PedidoTransporte::create([
         'utente_id' => $utente->id, 'unidade_saude_id' => hospitalAveiro()->id, 'numero_consulta' => $numero,
-        'data_hora_consulta' => $consulta, 'data_hora_recolha' => $consulta->subMinutes(45), 'ponto_recolha' => $utente->morada_recolha,
+        'data_hora_consulta' => $consulta, 'data_hora_recolha' => $recolha ?? $consulta->subMinutes(45), 'ponto_recolha' => $utente->morada_recolha,
         'recolha_latitude' => $utente->latitude, 'recolha_longitude' => $utente->longitude,
         'canal' => 'portal', 'criado_por' => utilizador(Perfil::TecnicoSocial)->id, 'estado' => $estado,
     ]);

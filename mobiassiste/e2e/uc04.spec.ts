@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { cenario, contas, entrar } from './support/apoio';
 
-/* UC-04 Cancelar Pedido de Transporte — Portal (CT-04.2 alterado pelo CR-01: cr01.spec.ts) */
+/* UC-04 Cancelar Pedido de Transporte — Portal (CT-04.2, alterado pelo CR-01, está em cr01.spec.ts) */
 
 test.beforeEach(async ({ request }) => { await cenario(request, 'base'); });
 
