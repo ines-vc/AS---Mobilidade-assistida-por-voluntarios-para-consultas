@@ -38,10 +38,12 @@ return [
             'database' => env('DB_DATABASE', database_path(env('DB_SQLITE_FICHEIRO', 'database.sqlite'))), // e2e: DB_SQLITE_FICHEIRO=e2e.sqlite (ADR-002)
             'prefix' => '',
             'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
-            'busy_timeout' => null,
+            // Concorrência (docs/qa/concorrencia-matching.md): cada transação reserva a escrita logo no início
+            // (IMMEDIATE) e espera até 5 s por outra em curso, em vez de falhar com "database is locked".
+            'busy_timeout' => 5000,
             'journal_mode' => null,
             'synchronous' => null,
-            'transaction_mode' => 'DEFERRED',
+            'transaction_mode' => 'IMMEDIATE',
         ],
 
         'mysql' => [

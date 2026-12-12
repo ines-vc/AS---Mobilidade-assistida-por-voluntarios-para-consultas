@@ -113,6 +113,12 @@ class MatchingService
                     <=> [$b['distancia'], $b['missoes30'], $b['tipo'], $b['recurso']->id])
                 ->first();
 
+            // Experiência de concorrência (docs/qa/concorrencia-matching.md): mantém a transação aberta, já com os
+            // bloqueios feitos, para que duas atribuições se sobreponham de facto. Em funcionamento normal é 0.
+            if ($pausa = (int) config('mobiassiste.matching_pausa_ms')) {
+                usleep($pausa * 1000);
+            }
+
             if (! $melhor) {
                 return null;
             }

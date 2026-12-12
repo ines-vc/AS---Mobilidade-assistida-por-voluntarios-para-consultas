@@ -27,6 +27,8 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withCommands([
         \App\Modules\IntegracaoSaude\Console\SimularFimConsulta::class,
+        \App\Modules\Matching\Console\AtribuirPedido::class,
+        \App\Modules\Matching\Console\ExperienciaConcorrencia::class,
     ])
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -73,3 +73,41 @@ jobs:
           name: playwright-report
           path: mobiassiste/playwright-report/
           retention-days: 14
+
+  concorrencia:
+    name: Concorrência do matching (PostgreSQL e SQLite)
+    runs-on: ubuntu-latest
+    services:
+      pg:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: mobiassiste
+          POSTGRES_USER: mobiassiste
+          POSTGRES_PASSWORD: mobiassiste
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U mobiassiste" --health-interval 2s --health-retries 30
+    defaults:
+      run:
+        working-directory: mobiassiste
+    env:
+      APP_ENV: concorrencia
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_pgsql, pdo_sqlite, sqlite3, zip
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - name: PostgreSQL — duas atribuições simultâneas do mesmo voluntário
+        run: php artisan matching:experiencia-concorrencia
+        env:
+          DB_HOST: 127.0.0.1
+      - name: SQLite — a mesma experiência
+        run: |
+          touch database/concorrencia.sqlite
+          php artisan matching:experiencia-concorrencia
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ${{ github.workspace }}/mobiassiste/database/concorrencia.sqlite

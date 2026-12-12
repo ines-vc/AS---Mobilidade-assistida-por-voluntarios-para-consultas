@@ -68,7 +68,7 @@ Tudo corre em contentores; não é preciso PHP, Composer nem Node instalados, ne
 
 - **Pipeline** (`.github/workflows/ci.yml`), em cada pull request e no `main`: `openspec validate --all --strict`, compilação, Pest e Playwright.
 - **Rastreabilidade:** caso de teste da SRS ([`docs/srs/E4b-SRS.md`](docs/srs/E4b-SRS.md)) → *scenario* em `openspec/specs/` → teste Pest e Playwright com o ID no título → resultado no pipeline.
-- **Pedidos de alteração:** [`docs/cr/`](docs/cr/). **Lighthouse:** [`docs/qa/`](docs/qa/).
+- **Pedidos de alteração:** [`docs/cr/`](docs/cr/). **Lighthouse:** [`docs/qa/`](docs/qa/). **Concorrência do matching (PostgreSQL e SQLite):** [`docs/qa/concorrencia-matching.md`](docs/qa/concorrencia-matching.md) — `docker compose --profile pg run --rm app-pg`.
 
 ## Uso de IA
 
