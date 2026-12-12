@@ -172,7 +172,8 @@ Regras de dependência:
 
 | Momento / Ação | `PedidoTransporte` | `Missao` / `ServicoRecurso` | Efeito / Módulo |
 |---|---|---|---|
-| Submissão com antecedência ≥ 24 h (BR-01) | `Pendente de Triagem` | — | `Pedidos`: hora de recolha validada (BR-07, CR-01); numa consulta recorrente, um pedido por ocorrência (BR-08); notifica autor. |
+| Submissão com antecedência ≥ 24 h (BR-01) | `Pendente de Triagem` | — | `Pedidos`: hora de recolha **calculada** (consulta − 15 min − viagem pelo `MapsGateway`; só antecipável; BR-07, CR-01); numa consulta recorrente, um pedido por ocorrência, cada um com a sua recolha (BR-08); notifica autor. |
+| Submissão com a morada sem localização (CR-01) | `Sob Validação da IPSS` (`motivo_validacao`) | — | `Pedidos`: hora de recolha indicada à mão; alerta aos gestores. |
 | Submissão com antecedência < 24 h (BR-01) | `Sob Validação da IPSS` | — | `Pedidos`: alerta `validacao_urgente` aos gestores (não entra no matching automático). |
 | Matching: voluntário elegível (UC-05.S1) | `Atribuído` | `Missao` `Atribuída` (`voluntario_id`) | `Matching` + `Missoes`: reserva a janela; notifica o voluntário. |
 | Matching: viatura adaptada (UC-05.S2) | `Atribuído` | `Missao` `Atribuída` (`viatura_id`) | `Matching` + `FrotaParceiros`: reserva a viatura na janela; notifica os gestores (`viatura_reservada`). |
@@ -333,7 +334,7 @@ O Portal Web não usa a API: as suas rotas web (`/portal/...`) chamam os mesmos 
 | UC-01.S5 (CR-02) | CT-01.8, CT-01.9, CT-01.10 | `POST /portal/pedidos/resumo`, `POST /portal/pedidos` (e equivalentes em `/utente`) | Pedidos; Notificacoes | `tests/Feature/UC01/PedidoRecorrenteTest.php` |
 | UC-15.S1 (CR-03) | CT-15.1, CT-15.2, CT-15.3 | `GET /utente`, `GET /utente/u/{id}`, `…/pedidos/novo`, `POST …/pedidos/resumo`, `POST …/pedidos`, `GET …/pedidos/{p}`, `POST …/pedidos/{p}/cancelamento`, `GET`/`PUT …/perfil` | Área do Utente; Perfis; Pedidos | `tests/Feature/UC15/AreaFamiliarTest.php` |
 | UC-15.S2 (CR-03) | CT-15.4, CT-15.5 | as mesmas rotas `/utente` (o utente é encaminhado para a sua página) | Área do Utente; Perfis; Pedidos | `tests/Feature/UC15/AreaUtenteTest.php` |
-| CR-01 (UC-01.S4, UC-04.S2) | CT-01.1, CT-01.6, CT-01.7, CT-04.2 | `POST /portal/pedidos/resumo`, `POST /portal/pedidos`, `POST /portal/pedidos/{id}/cancelamento` | Pedidos; Missoes | `tests/Feature/UC01`, `tests/Feature/UC04`, `e2e/cr01.spec.ts` |
+| CR-01 (UC-01.S4, UC-01.S5, UC-04) | CT-01.1, CT-01.6–CT-01.8, CT-01.11, CT-01.12, CT-04.2, CT-04.3 | `POST /portal/pedidos/resumo`, `POST /portal/pedidos`, `POST /portal/pedidos/{id}/cancelamento` (`ambito`) e equivalentes em `/utente` | Pedidos; Missoes; Infraestrutura/Mapas | `tests/Feature/UC01/HoraRecolhaTest.php`, `tests/Feature/UC04/CancelarSerieTest.php`, `e2e/cr01.spec.ts` |
 | UC-05.S2 (2.º incr.) | CT-05.4, CT-05.5; CT-05.6, CT-05.7 (BR-10) | `POST /portal/matching`; `POST /api/v1/matching/execucoes` | Matching; Missoes; FrotaParceiros; Notificacoes | `tests/Feature/UC05/ViaturaAdaptadaTest.php`, `e2e/uc05.spec.ts`, `e2e/api/uc05.api.spec.ts` |
 | UC-05.S3 + UC-07.S1 (2.º incr.) | CT-05.8, CT-05.9, CT-07.1 | `POST /portal/matching`; `POST /api/v1/matching/execucoes`; `GET /portal/pedidos/{id}` | Matching; OperadoresRecurso; Infraestrutura/TransporteRecurso; Pedidos | `tests/Feature/UC07/OperadorRecursoTest.php`, `e2e/uc07.spec.ts` |
 | UC-06.S1 (2.º incr.) | CT-06.1 | `GET /portal/frota`, `POST /portal/frota/{viatura}/disponibilidades` | FrotaParceiros | `tests/Feature/UC06/DisponibilidadeFrotaTest.php`, `e2e/uc06.spec.ts` |

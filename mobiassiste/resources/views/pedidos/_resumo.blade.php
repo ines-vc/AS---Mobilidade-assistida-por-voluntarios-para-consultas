@@ -11,7 +11,13 @@
     <div><dt class="text-slate-600">Utente</dt><dd class="text-xl font-semibold">{{ $utente->nome }}</dd></div>
     <div><dt class="text-slate-600">Unidade de saúde</dt><dd class="text-xl font-semibold">{{ $unidade->nome }}</dd></div>
     <div><dt class="text-slate-600">Data e hora da consulta</dt><dd class="text-xl font-semibold">{{ \Carbon\Carbon::parse($dados['data'])->format('d/m/Y') }} às {{ $dados['hora'] }}</dd></div>
-    <div><dt class="text-slate-600">Hora de recolha</dt><dd class="text-xl font-semibold" data-testid="resumo-hora-recolha">{{ $dados['hora_recolha'] }}</dd></div>
+    @php($r = $validado['recolha'])
+    <div><dt class="text-slate-600">Hora de recolha</dt><dd class="text-xl font-semibold"><span data-testid="resumo-hora-recolha">{{ $r['hora'] }}</span>
+        <span class="block text-base font-normal text-slate-600" data-testid="resumo-origem-recolha">@switch($r['origem'])
+            @case('calculada') calculada: {{ number_format($r['distancia_km'], 1, ',', '') }} km, {{ $r['viagem_minutos'] }} min de viagem + {{ config('mobiassiste.recolha_margem_minutos') }} min de margem @break
+            @case('antecipada') antecipada (a calculada era {{ $r['hora_calculada'] }}) @break
+            @default indicada à mão — o pedido fica sob validação da IPSS
+        @endswitch</span></dd></div>
     <div><dt class="text-slate-600">Nº da consulta</dt><dd class="text-xl font-semibold">{{ $dados['numero_consulta'] }}</dd></div>
     <div><dt class="text-slate-600">Ponto de recolha</dt><dd class="text-xl font-semibold">{{ $dados['ponto_recolha'] }}</dd></div>
     <div><dt class="text-slate-600">Condicionantes</dt><dd class="text-xl font-semibold">{{ ($dados['condicionantes'] ?? '') ?: '—' }}</dd></div>

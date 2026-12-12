@@ -18,7 +18,7 @@ class PedidoTransporte extends Model
     protected $table = 'pedidos_transporte';
 
     protected $fillable = [
-        'utente_id', 'unidade_saude_id', 'numero_consulta', 'data_hora_consulta', 'data_hora_recolha', 'ponto_recolha',
+        'utente_id', 'unidade_saude_id', 'numero_consulta', 'data_hora_consulta', 'data_hora_recolha', 'recolha_origem', 'motivo_validacao', 'ponto_recolha',
         'recolha_latitude', 'recolha_longitude', 'condicionantes', 'canal', 'criado_por', 'estado',
         'motivo_cancelamento', 'cancelamento_tardio', 'cancelado_em', 'serie_id', 'periodicidade', 'serie_fim',
     ];
@@ -94,6 +94,17 @@ class PedidoTransporte extends Model
     public function horaViagem(): \Carbon\CarbonImmutable
     {
         return $this->data_hora_recolha ?? $this->data_hora_consulta;
+    }
+
+    /** Origem da hora de recolha (CR-01): calculada, antecipada pelo requerente ou manual (sem localização). */
+    public function rotuloOrigemRecolha(): ?string
+    {
+        return match ($this->recolha_origem) {
+            'calculada' => 'calculada automaticamente',
+            'antecipada' => 'antecipada pelo requerente',
+            'manual' => 'indicada à mão (morada sem localização)',
+            default => null,
+        };
     }
 
     /** Nº de pedidos da série de consultas recorrentes (BR-08). */

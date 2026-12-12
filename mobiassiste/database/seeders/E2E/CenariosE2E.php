@@ -214,6 +214,29 @@ class CenariosE2E
         return ['pedido_id' => $pedido->id, 'token_gestor' => $this->token('gestor@mobiassiste.pt')];
     }
 
+    /** CT-01.12 (CR-01): utente cuja morada não tem localização. */
+    protected function utenteSemLocalizacao(): array
+    {
+        $u = Utente::create(['nome' => 'Albano Rocha', 'ipss_id' => Utente::where('nome', 'Benedita Sousa')->value('ipss_id'),
+            'grau_mobilidade' => 'ligeira', 'morada_recolha' => 'Lugar da Quinta, s/n, Aveiro', 'latitude' => null, 'longitude' => null]);
+
+        return ['utente_id' => $u->id];
+    }
+
+    /** CT-04.3 (CR-01): série semanal da Benedita em 04, 11, 18 e 25/01/2027 (pedido pelo técnico). */
+    protected function serieSemanal(): array
+    {
+        $tecnico = User::where('email', 'tecnico@mobiassiste.pt')->firstOrFail();
+        $primeiro = app(\App\Modules\Pedidos\Services\PedidoService::class)->submeter([
+            'utente_id' => Utente::where('nome', 'Benedita Sousa')->value('id'), 'unidade_saude_id' => $this->hospital()->id,
+            'data' => '2027-01-04', 'hora' => '10:30', 'hora_recolha' => null, 'numero_consulta' => '48213',
+            'ponto_recolha' => 'Rua do Lar São José, 12, 3810-100 Aveiro', 'recorrente' => '1', 'periodicidade' => 'semanal', 'data_fim' => '2027-01-25',
+        ], $tecnico);
+        $serie = PedidoTransporte::where('serie_id', $primeiro->serie_id)->orderBy('data_hora_consulta')->pluck('id');
+
+        return ['serie' => $serie];
+    }
+
     /** CT-15.5: a Benedita tem 2 pedidos e o Gervásio tem 1. */
     protected function utenteDoisPedidos(): array
     {

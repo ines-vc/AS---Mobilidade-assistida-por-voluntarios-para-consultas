@@ -12,7 +12,7 @@ beforeEach(fn () => $this->travelTo(CarbonImmutable::parse('2026-12-02 09:00', '
 function dadosRecorrente(string $primeira, string $periodicidade, string $ate): array
 {
     return [
-        ...dadosPedido(utente('Benedita Sousa'), CarbonImmutable::parse("{$primeira} 10:30", 'Europe/Lisbon'), '48213', '09:45'),
+        ...dadosPedido(utente('Benedita Sousa'), CarbonImmutable::parse("{$primeira} 10:30", 'Europe/Lisbon'), '48213'),
         'recorrente' => '1', 'periodicidade' => $periodicidade, 'data_fim' => $ate,
     ];
 }
@@ -34,7 +34,8 @@ test('CT-01.8 Recorrência semanal cria 4 pedidos', function () {
     $pedidos = PedidoTransporte::all();
     expect(datasRegistadas())->toBe(['2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25'])
         ->and($pedidos->pluck('estado')->unique()->all())->toBe([EstadoPedido::PendenteTriagem])
-        ->and($pedidos->map->horaRecolhaLocal()->unique()->all())->toBe(['09:45'])
+        ->and($pedidos->map->horaRecolhaLocal()->unique()->all())->toBe(['10:10']) // CR-01: calculada em cada ocorrência
+        ->and($pedidos->pluck('recolha_origem')->unique()->all())->toBe(['calculada'])
         ->and($pedidos->pluck('unidade_saude_id')->unique())->toHaveCount(1)
         ->and($pedidos->pluck('serie_id')->unique())->toHaveCount(1)
         ->and($pedidos->map(fn ($p) => $p->data_hora_consulta->timezone('Europe/Lisbon')->format('H:i'))->unique()->all())->toBe(['10:30']);

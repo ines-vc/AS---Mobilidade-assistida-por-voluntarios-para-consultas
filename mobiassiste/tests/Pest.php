@@ -94,17 +94,16 @@ function missao(PedidoTransporte $pedido, Voluntario $voluntario, EstadoMissao $
 
 /**
  * Dados do formulário de pedido (UC-01) com a consulta em hora local (Europe/Lisbon).
- * Hora de recolha (BR-07) por omissão 45 min antes da consulta, no mesmo dia.
+ * Por omissão a hora de recolha fica vazia e é calculada (CR-01, BR-07); $horaRecolha antecipa-a.
  */
 function dadosPedido(Utente $utente, CarbonImmutable $consulta, string $numero = '48213', ?string $horaRecolha = null): array
 {
     $local = $consulta->timezone('Europe/Lisbon');
-    $recolha = $local->subMinutes(45);
 
     return [
         'utente_id' => $utente->id, 'unidade_saude_id' => hospitalAveiro()->id,
         'data' => $local->format('Y-m-d'), 'hora' => $local->format('H:i'),
-        'hora_recolha' => $horaRecolha ?? ($recolha->isSameDay($local) ? $recolha->format('H:i') : '00:00'),
+        'hora_recolha' => $horaRecolha ?? '',
         'numero_consulta' => $numero, 'ponto_recolha' => $utente->morada_recolha, 'condicionantes' => '',
         'recorrente' => '0',
     ];

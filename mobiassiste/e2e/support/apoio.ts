@@ -52,7 +52,7 @@ export function consultaEmDias(dias: number, hora = '10:30'): string {
 }
 
 export interface DadosPedido {
-    data: string; hora: string; recolha: string; numero?: string;
+    data: string; hora: string; recolha?: string; numero?: string; // sem recolha: calculada (CR-01)
     recorrente?: { periodicidade: 'semanal' | 'quinzenal' | 'mensal'; ate: string };
 }
 
@@ -60,7 +60,7 @@ export interface DadosPedido {
 export async function preencherPedido(page: Page, d: DadosPedido): Promise<void> {
     await page.getByTestId('campo-data').fill(d.data);
     await page.getByTestId('campo-hora').fill(d.hora);
-    await page.getByTestId('campo-hora-recolha').fill(d.recolha);
+    if (d.recolha) await page.getByTestId('campo-hora-recolha').fill(d.recolha);
     await page.getByTestId('campo-unidade').selectOption({ label: 'Hospital de Aveiro' });
     await page.getByTestId('campo-numero-consulta').fill(d.numero ?? '48213');
     if (d.recorrente) {

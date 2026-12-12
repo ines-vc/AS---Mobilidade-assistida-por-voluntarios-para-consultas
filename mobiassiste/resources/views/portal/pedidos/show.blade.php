@@ -20,7 +20,10 @@
         <div><dt class="text-slate-600">Estado</dt><dd class="text-xl font-semibold" data-testid="estado-pedido">{{ $pedido->estado->value }}@if ($pedido->cancelamento_tardio) <span class="ml-2 rounded bg-red-100 px-2 py-0.5 text-base text-red-800" data-testid="cancelamento-tardio">cancelamento tardio</span>@endif</dd></div>
         <div><dt class="text-slate-600">Utente</dt><dd class="text-xl font-semibold">{{ $pedido->utente->nome }}</dd></div>
         <div><dt class="text-slate-600">Horário</dt><dd class="text-xl font-semibold" data-testid="horario-pedido">{{ $pedido->dataHoraLocal() }}</dd></div>
-        <div><dt class="text-slate-600">Hora de recolha</dt><dd class="text-xl font-semibold" data-testid="hora-recolha-pedido">{{ $pedido->horaRecolhaLocal() ?? '—' }}</dd></div>
+        <div><dt class="text-slate-600">Hora de recolha</dt><dd class="text-xl font-semibold"><span data-testid="hora-recolha-pedido">{{ $pedido->horaRecolhaLocal() ?? '—' }}</span>@if ($pedido->rotuloOrigemRecolha())<span class="block text-base font-normal text-slate-600" data-testid="origem-recolha">{{ $pedido->rotuloOrigemRecolha() }}</span>@endif</dd></div>
+        @if ($pedido->motivo_validacao)
+            <div><dt class="text-slate-600">Motivo da validação</dt><dd class="text-xl font-semibold" data-testid="motivo-validacao">{{ $pedido->motivo_validacao }}</dd></div>
+        @endif
         @if ($pedido->servicoRecurso)
             <div><dt class="text-slate-600">Serviço do operador de recurso</dt><dd class="text-xl font-semibold" data-testid="servico-recurso">{{ $pedido->servicoRecurso->referencia }} · tarifa {{ number_format($pedido->servicoRecurso->tarifa_eur, 2, ',', ' ') }} €</dd></div>
         @endif
@@ -44,6 +47,13 @@
             @csrf
             <label for="motivo" class="block font-semibold">Motivo do cancelamento</label>
             <input id="motivo" name="motivo" class="w-full rounded-lg border border-slate-400 px-3 py-3" placeholder="ex.: consulta desmarcada" data-testid="campo-motivo">
+            @if ($pedido->serie_id)
+                <fieldset class="flex flex-wrap gap-6" data-testid="ambito-cancelamento">
+                    <legend class="mb-1 font-semibold">Consulta recorrente: cancelar</legend>
+                    <label class="flex items-center gap-2"><input type="radio" name="ambito" value="esta" checked class="h-5 w-5" data-testid="ambito-esta"> Só esta</label>
+                    <label class="flex items-center gap-2"><input type="radio" name="ambito" value="seguintes" class="h-5 w-5" data-testid="ambito-seguintes"> Esta e as seguintes</label>
+                </fieldset>
+            @endif
             <button class="rounded-lg bg-red-700 px-5 py-3 text-xl font-semibold text-white hover:bg-red-800" data-testid="cancelar-pedido">Cancelar pedido</button>
         </form>
     @endif

@@ -11,11 +11,18 @@
         <label for="hora" class="mb-1 block font-semibold">Hora da consulta</label>
         <input id="hora" name="hora" type="time" value="{{ old('hora') }}" required class="{{ $cls('hora') }}" data-testid="campo-hora">
     </div>
+    @php($semLocalizacao = $utente->latitude === null || $utente->longitude === null)
     <div>
-        <label for="hora_recolha" class="mb-1 block font-semibold">Hora de recolha</label>
-        <input id="hora_recolha" name="hora_recolha" type="time" value="{{ old('hora_recolha') }}" required
+        <label for="hora_recolha" class="mb-1 block font-semibold">{{ $semLocalizacao ? 'Hora de recolha' : 'Antecipar a recolha (opcional)' }}</label>
+        <input id="hora_recolha" name="hora_recolha" type="time" value="{{ old('hora_recolha') }}" @required($semLocalizacao)
                class="{{ $cls('hora_recolha') }}" aria-describedby="ajuda-recolha" data-testid="campo-hora-recolha">
-        <p id="ajuda-recolha" class="mt-1 text-base text-slate-600">Antes da hora da consulta.</p>
+        <p id="ajuda-recolha" class="mt-1 text-base text-slate-600" data-testid="ajuda-recolha">
+            @if ($semLocalizacao)
+                A morada não tem localização: indique a hora. O pedido fica sob validação da IPSS.
+            @else
+                Calculada automaticamente ({{ config('mobiassiste.recolha_margem_minutos') }} min antes da consulta + tempo de viagem). Só pode ser antecipada.
+            @endif
+        </p>
         @error('hora_recolha')<p class="mt-1 text-red-700" data-testid="erro-hora_recolha">{{ $message }}</p>@enderror
     </div>
 </div>
