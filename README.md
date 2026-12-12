@@ -29,7 +29,11 @@ cd mobiassiste
 cp .env.example .env
 docker compose run --rm app sh -c "composer install && php artisan key:generate"
 docker compose up                                   # http://localhost:8000/portal/unidades-saude
-docker compose run --rm app php artisan test        # corre os testes (Pest)
+docker compose run --rm app php artisan test        # testes de funcionalidade (Pest)
+docker compose --profile e2e run --rm e2e           # testes Playwright à API e de ponta a ponta (ADR-002)
+docker compose --profile e2e run --rm e2e npx playwright test --grep "CT-05"   # só os de um UC
 ```
 
 Agente/modelo: Claude Code (Claude Opus 5.5); OpenSpec 1.13.0.
+
+Verificação: pipeline em `.github/workflows/ci.yml` (OpenSpec `validate --strict`, compilação, Pest e Playwright) em cada pull request e no `main`. Requisitos: [`docs/srs/E4b-SRS.md`](docs/srs/E4b-SRS.md); pedidos de alteração: [`docs/cr/`](docs/cr/).
