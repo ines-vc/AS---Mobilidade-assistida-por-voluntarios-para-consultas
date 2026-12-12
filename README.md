@@ -18,9 +18,9 @@ Links:
 Jira: https://ua-team-1.atlassian.net/jira/software/projects/SCRUM/summary
 
 
-## Aplicação (1.º incremento)
+## Aplicação (1.º e 2.º incrementos)
 
-Código em [`mobiassiste/`](mobiassiste/) — Laravel 13 + Blade/Tailwind + Pest (ver [ADR-001](docs/adr/ADR-001-stack.md)). Desenho: [`assets/E5-Desenho.md`](assets/E5-Desenho.md).
+Código em [`mobiassiste/`](mobiassiste/) — Laravel 13 + Blade/Tailwind + JavaScript nativo; testes com Pest e Playwright (ver [ADR-001](docs/adr/ADR-001-stack.md) e [ADR-002](docs/adr/ADR-002-estrategia-teste.md)). Desenho: [`assets/E5-Desenho.md`](assets/E5-Desenho.md).
 
 Só é preciso Docker:
 
@@ -28,12 +28,34 @@ Só é preciso Docker:
 cd mobiassiste
 cp .env.example .env
 docker compose run --rm app sh -c "composer install && php artisan key:generate"
-docker compose up                                   # http://localhost:8000/portal/unidades-saude
+docker compose up                                   # http://localhost:8000/login
 docker compose run --rm app php artisan test        # testes de funcionalidade (Pest)
 docker compose --profile e2e run --rm e2e           # testes Playwright à API e de ponta a ponta (ADR-002)
 docker compose --profile e2e run --rm e2e npx playwright test --grep "CT-05"   # só os de um UC
+docker compose exec app php artisan simular:fim-consulta 48213                # simulador do hospital (UC-11)
 ```
 
-Agente/modelo: Claude Code (Claude Opus 5.5); OpenSpec 1.13.0.
+**Contas de teste** (palavra-passe `password`): `tecnico@`, `operador@`, `gestor@`, `voluntario@` (Carlos, 3 km), `voluntario2@` (Rui, 12 km), `benedita@` (utente) e `familiar@` (Joana) — todas em `@mobiassiste.pt`.
 
-Verificação: pipeline em `.github/workflows/ci.yml` (OpenSpec `validate --strict`, compilação, Pest e Playwright) em cada pull request e no `main`. Requisitos: [`docs/srs/E4b-SRS.md`](docs/srs/E4b-SRS.md); pedidos de alteração: [`docs/cr/`](docs/cr/).
+| Área | URL | Perfis |
+|---|---|---|
+| Portal (web) | `/portal` | Técnico Social, Operador e Gestor da IPSS (matching e frota só o Gestor) |
+| App do Voluntário (PWA) | `/voluntario` | Condutor Voluntário |
+| Área do Utente e Família | `/utente` | Utente, Familiar/Cuidador |
+| API REST | `/api/v1` | App do Voluntário, Gestor (matching), Sistema Hospitalar (B2B) |
+
+## Verificação e qualidade
+
+- **Pipeline** (`.github/workflows/ci.yml`), em cada pull request e no `main`: `openspec validate --all --strict`, compilação, Pest e Playwright.
+- **Rastreabilidade:** caso de teste da SRS ([`docs/srs/E4b-SRS.md`](docs/srs/E4b-SRS.md)) → *scenario* em `openspec/specs/` → teste Pest e Playwright com o ID no título → resultado no pipeline.
+- **Pedidos de alteração:** [`docs/cr/`](docs/cr/). **Lighthouse:** [`docs/qa/`](docs/qa/).
+
+## Uso de IA
+
+| | |
+|---|---|
+| **Agentes e modelo** | Claude Code com Claude Opus 5.5 (Iterações 4 e 5); Antigravity na auditoria e alinhamento final da Iteração 4 |
+| **OpenSpec** | 1.13.0, perfil predefinido (`propose`/`update`, `apply`, `archive`) |
+| **Gerado pelo agente** | rascunhos do E5 e dos ADR, changes OpenSpec, código, testes Pest e Playwright, pipeline, cenários de dados de teste, SRS em Markdown (a partir do PDF) e valores propostos para os casos de teste novos (CT-05.4 a CT-07.1) |
+| **Decidido/escrito pelo grupo** | stack e módulos, regras de negócio (BR-01 a BR-10, incluindo as decisões sobre BR-02, BR-04, BR-06 e BR-10), casos de teste da SRS, seleção dos slices do 2.º épico, aceitação do CR-01 com o docente, revisão de cada pull request |
+| **Como foi revisto** | cada PR é revisto por outro membro: o delta corresponde à SRS, cada teste usa os valores e o resultado esperado do caso de teste, e falha quando o valor esperado é alterado (ADR-002) |
