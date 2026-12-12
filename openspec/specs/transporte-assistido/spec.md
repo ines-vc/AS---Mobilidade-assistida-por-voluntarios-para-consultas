@@ -6,15 +6,23 @@ Pedidos de transporte assistido para consultas não urgentes: submissão pelo po
 ## Requirements
 
 ### Requirement: UC-01 Solicitar transporte assistido
-O sistema SHALL permitir que um técnico social autenticado submeta, em nome de um utente elegível, um pedido de transporte assistido com data, hora, unidade de saúde, nº da consulta, ponto de recolha e condicionantes, apresentando um resumo antes da confirmação e registando o pedido no estado "Pendente de Triagem" quando a consulta for daqui a pelo menos 24 horas, com confirmação em menos de 2 segundos (BR-01, BR-03, RNF-02).
+O sistema SHALL permitir que um técnico social autenticado submeta, em nome de um utente elegível, um pedido de transporte assistido com data, hora, hora de recolha, unidade de saúde, nº da consulta, ponto de recolha e condicionantes, apresentando um resumo antes da confirmação e registando o pedido no estado "Pendente de Triagem" quando a consulta for daqui a pelo menos 24 horas, com confirmação em menos de 2 segundos; a hora de recolha é obrigatória e anterior à hora da consulta no mesmo dia, e é mostrada no resumo e no detalhe do pedido (BR-01, BR-03, BR-07 [CR-01], RNF-02).
 
 #### Scenario: CT-01.1 Agendamento válido fica Pendente de Triagem
-- **WHEN** um técnico social autenticado, com a utente Benedita Sousa com perfil registado e consulta no Hospital de Aveiro daqui a 5 dias com o nº de consulta 48213, preenche data, hora, unidade, nº da consulta e ponto de recolha e confirma o resumo
+- **WHEN** um técnico social autenticado, com a utente Benedita Sousa com perfil registado e consulta no Hospital de Aveiro daqui a 5 dias às 10:30 com o nº de consulta 48213, preenche data, hora, recolha às 09:45, unidade, nº da consulta e ponto de recolha e confirma o resumo
 - **THEN** o pedido fica registado no estado "Pendente de Triagem" e o técnico recebe a confirmação
 
 #### Scenario: CT-01.2 Confirmação em menos de 2 segundos
 - **WHEN** o formulário de pedido está preenchido com dados válidos e o técnico confirma a submissão
 - **THEN** a confirmação aparece em menos de 2 segundos
+
+#### Scenario: CT-01.6 Recolha às 09:45 fica registada
+- **WHEN** a Benedita tem consulta no Hospital de Aveiro daqui a 5 dias às 10:30 e o técnico indica a recolha às 09:45 e confirma
+- **THEN** o pedido fica registado com a hora de recolha 09:45, visível no resumo e no detalhe do pedido
+
+#### Scenario: CT-01.7 Recolha depois da consulta é recusada
+- **WHEN** a consulta é às 10:30 e o técnico indica a recolha às 11:00
+- **THEN** o sistema não regista e indica que a hora de recolha tem de ser anterior à consulta
 
 ### Requirement: UC-01 Submissão por canal assistido
 O sistema SHALL permitir que o operador da IPSS registe no portal um pedido de transporte em nome de um utente elegível que o solicitou por telefone, registando o pedido em "Pendente de Triagem" associado ao utente, com o canal "assistido" e o operador identificados (BR-03).
@@ -60,10 +68,10 @@ O sistema SHALL permitir cancelar um pedido de transporte indicando o motivo, pa
 - **THEN** o pedido fica "Cancelado", o voluntário é notificado e volta a estar disponível nesse horário
 
 ### Requirement: UC-04 Cancelamento tardio
-O sistema SHALL marcar como "cancelamento tardio" o cancelamento de um pedido feito a menos de 2 horas da viagem e SHALL notificar de imediato o voluntário atribuído e o Gestor da IPSS.
+O sistema SHALL marcar como "cancelamento tardio" o cancelamento de um pedido feito a menos de 2 horas da viagem, sendo a hora da viagem a hora de recolha, e SHALL notificar de imediato o voluntário atribuído e o Gestor da IPSS (BR-07 [CR-01]).
 
 #### Scenario: CT-04.2 Cancelamento a 1 hora da viagem é tardio
-- **WHEN** um pedido "Atribuído", com viagem daqui a 1 hora, e o ator tenta cancelar
+- **WHEN** um pedido "Atribuído", com viagem (recolha) daqui a 1 hora e consulta daqui a 2 horas, e o ator tenta cancelar
 - **THEN** o pedido fica "Cancelado" e marcado como "cancelamento tardio", e o voluntário e o Gestor da IPSS são notificados de imediato
 
 ### Requirement: UC-05 Calcular e atribuir voluntário
@@ -80,17 +88,6 @@ O sistema SHALL atribuir cada pedido "Pendente de Triagem" ao voluntário autori
 #### Scenario: CT-05.3 Mobilidade severa não vai em veículo próprio
 - **WHEN** existe um pedido de um utente com mobilidade severa, só há voluntários com veículo próprio disponíveis e o motor de matching é acionado
 - **THEN** o pedido não é atribuído a um voluntário com veículo próprio
-
-### Requirement: UC-01 Hora de recolha
-O sistema SHALL exigir em cada pedido de transporte a hora de recolha do utente, anterior à hora da consulta no mesmo dia, e SHALL mostrá-la no resumo e no detalhe do pedido (BR-07).
-
-#### Scenario: CT-01.6 Recolha às 09:45 fica registada
-- **WHEN** a Benedita tem consulta no Hospital de Aveiro daqui a 5 dias às 10:30 e o técnico indica a recolha às 09:45 e confirma
-- **THEN** o pedido fica registado com a hora de recolha 09:45, visível no resumo e no detalhe do pedido
-
-#### Scenario: CT-01.7 Recolha depois da consulta é recusada
-- **WHEN** a consulta é às 10:30 e o técnico indica a recolha às 11:00
-- **THEN** o sistema não regista e indica que a hora de recolha tem de ser anterior à consulta
 
 ### Requirement: UC-01 Pedido para consultas recorrentes
 O sistema SHALL permitir indicar que a consulta é recorrente, com periodicidade semanal, quinzenal ou mensal e uma data-limite igual ou posterior à primeira consulta, registando um pedido por ocorrência com a mesma hora, hora de recolha, unidade de saúde e nº de consulta (BR-01, BR-08).
