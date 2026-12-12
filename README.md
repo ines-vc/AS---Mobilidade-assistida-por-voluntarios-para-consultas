@@ -44,6 +44,26 @@ docker compose exec app php artisan simular:fim-consulta 48213                # 
 | Área do Utente e Família | `/utente` | Utente, Familiar/Cuidador |
 | API REST | `/api/v1` | App do Voluntário, Gestor (matching), Sistema Hospitalar (B2B) |
 
+## Execução local (máquina de referência)
+
+Tudo corre em contentores; não é preciso PHP, Composer nem Node instalados, nem conta, credenciais ou serviços de *cloud*: mapas, hospital e operador Táxi/TVDE são simuladores locais (ADR-005) e os dados são fictícios (`DemoSeeder`).
+
+| | |
+|---|---|
+| **Máquina de referência** | Ubuntu 24.04.5 LTS (kernel 7.0), AMD Ryzen 7 7735HS (8 núcleos / 16 *threads*), 30 GiB RAM, SSD |
+| **Pré-requisitos** | Docker 29.9 e Docker Compose v5.6 |
+| **Runtimes (nos contentores)** | PHP 8.5 (imagem `composer:2`), Node 24 (`node:24-alpine`), Playwright 1.65.2 com Chromium (`mcr.microsoft.com/playwright:v1.65.2-noble`) |
+| **Processos** | `app`: `php artisan serve` (porta 8000) com SQLite em ficheiro; `assets`: `npm run build` (termina); para os testes de ponta a ponta, `app-e2e` (porta 8001, BD `database/e2e.sqlite`) e `e2e` (Playwright) |
+
+| Recurso | Valor | Tipo |
+|---|---|---|
+| Imagens Docker | `composer:2` 316 MB, `node:24-alpine` 244 MB, Playwright 3,65 GB (só para os testes) | medido |
+| Dependências instaladas | `vendor/` 84 MB, `node_modules/` 107 MB | medido |
+| Memória da aplicação em repouso (`app`) | ≈ 67 MiB, CPU ≈ 0 % | medido (`docker stats`, 2026-12-09) |
+| Duração dos testes | Pest ≈ 1,5 s (57 testes); Playwright ≈ 55 s (47 testes, sequenciais) | medido |
+| Memória durante a suite Playwright | ≈ 1 GiB (Chromium + servidor PHP) | estimativa |
+| Primeiro arranque | ≈ 2–5 min (descarga das imagens e dependências; depende da rede) | estimativa |
+
 ## Verificação e qualidade
 
 - **Pipeline** (`.github/workflows/ci.yml`), em cada pull request e no `main`: `openspec validate --all --strict`, compilação, Pest e Playwright.

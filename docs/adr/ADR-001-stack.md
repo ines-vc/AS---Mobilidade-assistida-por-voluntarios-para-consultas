@@ -24,4 +24,5 @@ Precisamos de uma aplicação web (Portal Web + App do Voluntário em PWA) com A
 - (+) Encriptação AES-256 de campos com os *casts* `encrypted` (ADR-007).
 - (−) Uma futura app nativa teria de consumir a API REST (já prevista no ADR-003).
 - Ambiente de desenvolvimento em Docker (`mobiassiste/compose.yaml`, imagens `composer:2` e `node:24-alpine`): ninguém do grupo precisa de instalar PHP ou Node.
+- (−) O `lockForUpdate()` não tem efeito em SQLite: a exclusividade do matching sob execuções simultâneas só fica garantida em PostgreSQL (ver E5 2.3).
 - (−) As diferenças entre SQLite (testes) e PostgreSQL (produção) obrigam a evitar SQL específico de cada SGBD.

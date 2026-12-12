@@ -144,7 +144,7 @@ A articulação entre os módulos decorre da seguinte forma:
 | Área do Utente (UI) | Vistas mobile-first para o utente e o familiar/cuidador (`AreaUtenteController`); usa os serviços de Perfis e Pedidos e a regra de acesso BR-09. | UC-15 | ★ (CR-03) |
 | Perfis | Utentes, grau de mobilidade e condicionantes, IPSS parceiras e associação familiar ↔ utente. Valida a elegibilidade social (BR-03) e o acesso por perfil (BR-09). | UC-02, UC-15 | ★ |
 | Pedidos de Transporte | Submissão (BR-01: antecedência de 24 h; BR-07: hora de recolha; BR-08: séries recorrentes), histórico, estados e cancelamento do `PedidoTransporte`. | UC-01, 03, 04 | ★ |
-| Matching | Escolhe o voluntário ou viatura com melhor pontuação (BR-02), reserva o recurso e cria a missão. Usa o adaptador de mapas para as distâncias. | UC-05 | ★ (S1) |
+| Matching | Escolhe o recurso pela BR-10 (exclusão, distância, desempate) — voluntário ou viatura adaptada (BR-02) —, reserva-o e cria a missão; sem recurso, aciona o UC-07 (BR-06). Usa o adaptador de mapas para as distâncias. | UC-05 | ★ (S1), ★★ (S2, S3) |
 | Missões | Máquina de estados da missão (Atribuída → Aceite → Em Recolha → Em Consulta → Em Regresso → Concluída; ou Cancelada) e carimbos temporais. | UC-08, 12 | ★ (S1) |
 | Banco de Tempo | Créditos por missão concluída, com arredondamento por excesso a blocos de 15 min (BR-04), saldo e vouchers. | UC-08, 09, 10 | ★ (crédito) |
 | Integração Saúde (B2B) | Recebe e autentica (HMAC) os eventos hospitalares, correlaciona-os com a missão pelo nº da consulta e regista o tempo retido (BR-05). | UC-11 | ★ (S1) |
@@ -160,25 +160,30 @@ Regras de dependência:
 - Os módulos de domínio comunicam através dos serviços públicos uns dos outros, nunca através das tabelas de outro módulo.
 - Os sistemas externos só são acedidos através de **interfaces de adaptador** (ex.: `MapsGateway`). A implementação concreta (simulador ou real) é escolhida por configuração (ADR-005).
 
-**Delimitação e exclusividade do Matching (1.º incremento, UC-05.S1):**
+**Delimitação e exclusividade do Matching (UC-05.S1 a S3; regras na BR-10, issue MOBI-03):**
 
-- **Âmbito:** executa de forma síncrona sobre pedidos em `Pendente de Triagem`, selecionando o voluntário com menor distância Haversine (`SimuladorMaps`). A integração com frota adaptada de parceiros (`UC-06`) e operadores de recurso Táxi/TVDE (`UC-07`) fica para incrementos seguintes, pelo que pedidos sem voluntário compatível (ex.: mobilidade `severa` sem viatura adaptada) permanecem em `Pendente de Triagem`.
-- **Disponibilidade e janela de exclusividade:** um voluntário é elegível quando tem `autorizado = true`, `disponivel = true`, viatura compatível (`BR-02`) e nenhuma `Missao` ativa (`Atribuída`, `Aceite`, `Em Recolha`, `Em Consulta`, `Em Regresso`) numa janela de **±4 horas** em torno de `data_hora_consulta` (`MissaoService::JANELA_OCUPACAO_HORAS`).
-- **Exclusividade sob concorrência:** cada atribuição corre numa transação (`DB::transaction`) com bloqueio pessimista (`lockForUpdate()`) sobre o `PedidoTransporte` e sobre os registos de `Voluntario` candidatos (`MatchingService::atribuir`), impedindo alocações simultâneas para a mesma janela horária. O cancelamento do pedido passa a missão a `Cancelada` e liberta imediatamente o voluntário.
+- **S1 (1.º incremento):** voluntários com veículo próprio para utentes com mobilidade ligeira ou moderada. **S2 (2.º incremento):** utentes com mobilidade severa só podem ter viatura adaptada — de parceiro, com disponibilidade no calendário do UC-06 e sem manutenção, ou de voluntário com `tipo_veiculo = adaptado`. **S3 (2.º incremento):** sem recurso elegível e a menos de 2 h da recolha, o pedido segue para o operador Táxi/TVDE (UC-07, BR-06); mobilidade severa nunca vai de táxi e gera um alerta ao gestor.
+- **Seleção (BR-10), por esta ordem:** (1) **exclusão** — não autorizado, não disponível, incompatível com a mobilidade (BR-02, condição obrigatória e não peso), viatura sem disponibilidade ou em manutenção, ou com missão ativa cuja janela se sobreponha; (2) **ordenação** — distância ao ponto de recolha em km (2 casas decimais), calculada pelo `MapsGateway` (`SimuladorMaps`, Haversine, no projeto); (3) **desempate** — menos missões concluídas nos últimos 30 dias, voluntário antes de viatura, identificador mais baixo. Não há pesos numéricos.
+- **Janela reservada por missão:** da hora de recolha até à hora da consulta + 2 h (`MissaoService::janela`; consulta e regresso estimados). Pedidos anteriores ao CR-01, sem hora de recolha, usam consulta − 45 min.
+- **Dois pedidos para o mesmo recurso:** os pedidos são processados por ordem da hora da consulta; o primeiro reserva o recurso e, para o seguinte, esse recurso deixa de ser elegível (CT-05.5).
+- **Exclusividade sob concorrência:** cada atribuição corre numa transação (`DB::transaction`) com `lockForUpdate()` sobre o pedido e os recursos candidatos. **Em PostgreSQL** (produção, ADR-001) isto é um bloqueio efetivo e duas execuções simultâneas do matching não atribuem o mesmo recurso. **Em SQLite** (desenvolvimento, testes e demonstração) o `FOR UPDATE` é ignorado: a exclusividade depende de o matching correr num único pedido HTTP, sequencialmente, e de o SQLite serializar as escritas. Duas execuções simultâneas em SQLite podem falhar com `database is locked`, mas não foram observadas nos testes. A verificação com PostgreSQL fica como limitação (E6).
 
-**Sincronização de estados (`PedidoTransporte`, `Missao` e eventos B2B):**
+**Sincronização de estados (`PedidoTransporte`, `Missao`, `ServicoRecurso` e eventos B2B):**
 
-| Momento / Ação | `PedidoTransporte` | `Missao` | Efeito / Módulo |
+| Momento / Ação | `PedidoTransporte` | `Missao` / `ServicoRecurso` | Efeito / Módulo |
 |---|---|---|---|
-| Submissão com antecedência ≥ 24 h (BR-01) | `Pendente de Triagem` | — | `Pedidos`: pedido elegível para matching; notifica autor. |
-| Submissão com antecedência < 24 h (BR-01) | `Sob Validação da IPSS` | — | `Pedidos`: emite alerta `validacao_urgente` aos gestores (não entra no matching automático). |
-| Execução do matching (`MatchingService`) | `Atribuído` | `Atribuída` | `Matching` + `Missoes`: atribuição exclusiva na janela de ±4 h; notifica voluntário. |
-| Aceitação e etapas na App (`UC-08`) | `Atribuído` | `Aceite` → `Em Recolha` → `Em Consulta` | `Missoes`: transições sequenciais via API `/api/v1/missoes/{id}/...` (422 se fora de ordem) com carimbos temporais. |
-| Webhook B2B `entrada_consulta` | `Atribuído` *(inalterado)* | *(inalterado)* | `IntegracaoSaude`: autentica HMAC, garante idempotência e regista auditoria em `eventos_b2b` com `missao_id = null` (correlação completa reservada ao `UC-12`, Épico #4). |
-| Webhook B2B `fim_consulta` (`UC-11`) | `Atribuído` *(inalterado)* | `Em Consulta` *(exigido)* | `IntegracaoSaude` + `Missoes`: regista `fim_consulta_em` e `alerta_regresso_em` (BR-05) e notifica voluntário com rota de regresso. |
-| Check-in de regresso (`UC-08`) | `Atribuído` | `Em Regresso` | `Missoes`: regista `regresso_em`. |
-| Conclusão da missão (`UC-08`) | `Concluído` | `Concluída` | `Missoes` + `BancoTempo`: na mesma transação, conclui pedido e credita tempo (`recolha_em` → `concluida_em`, múltiplos de 15 min, BR-04). |
-| Cancelamento do pedido (`UC-04`) | `Cancelado` | `Cancelada` *(se existir ativa)* | `Pedidos` + `Missoes`: liberta voluntário na janela horária; se < 2 h da consulta, marca `cancelamento_tardio` e alerta gestores. |
+| Submissão com antecedência ≥ 24 h (BR-01) | `Pendente de Triagem` | — | `Pedidos`: hora de recolha validada (BR-07, CR-01); numa consulta recorrente, um pedido por ocorrência (BR-08); notifica autor. |
+| Submissão com antecedência < 24 h (BR-01) | `Sob Validação da IPSS` | — | `Pedidos`: alerta `validacao_urgente` aos gestores (não entra no matching automático). |
+| Matching: voluntário elegível (UC-05.S1) | `Atribuído` | `Missao` `Atribuída` (`voluntario_id`) | `Matching` + `Missoes`: reserva a janela; notifica o voluntário. |
+| Matching: viatura adaptada (UC-05.S2) | `Atribuído` | `Missao` `Atribuída` (`viatura_id`) | `Matching` + `FrotaParceiros`: reserva a viatura na janela; notifica os gestores (`viatura_reservada`). |
+| Matching sem recurso, recolha < 2 h (UC-05.S3 → UC-07) | `Atribuído` | `ServicoRecurso` `aceite` (sem missão) | `OperadoresRecurso`: operador, motorista, referência e tarifa; notifica o autor e o utente (`pedido_reencaminhado`). |
+| Matching sem recurso, recolha ≥ 2 h | `Pendente de Triagem` *(inalterado)* | — | Aguarda nova execução; mobilidade severa a < 2 h gera alerta `sem_recurso` aos gestores. |
+| Aceitação e etapas na App (UC-08) | `Atribuído` | `Aceite` → `Em Recolha` → `Em Consulta` | `Missoes`: transições sequenciais via API (422 se fora de ordem), com carimbos temporais. |
+| Webhook B2B `entrada_consulta` | *(inalterado)* | *(inalterado)* | `IntegracaoSaude`: HMAC, idempotência e auditoria em `eventos_b2b` (correlação completa no UC-12, épico #4). |
+| Webhook B2B `fim_consulta` (UC-11) | *(inalterado)* | `Em Consulta` *(exigido)* | Regista `fim_consulta_em` e `alerta_regresso_em` (BR-05) e notifica o voluntário com a rota. **Reenvio do mesmo `id_evento`:** 202 sem nova notificação nem novos carimbos. Missão noutro estado: 404, sem efeitos. |
+| Check-in de regresso (UC-08) | `Atribuído` | `Em Regresso` | `Missoes`: regista `regresso_em`. |
+| Conclusão da missão (UC-08) | `Concluído` | `Concluída` | Na mesma transação, conclui o pedido e credita o tempo (`recolha_em` → `concluida_em`, múltiplos de 15 min, BR-04); um movimento por missão (`missao_id` único), por isso uma repetição não credita duas vezes. |
+| Cancelamento do pedido (UC-04) | `Cancelado` | `Missao` `Cancelada` / `ServicoRecurso` `cancelado` | Liberta o recurso; notifica o voluntário ou, se for viatura, os gestores. A menos de 2 h **da hora de recolha** (BR-07, CR-01): `cancelamento_tardio` e alerta aos gestores. |
 
 ### 2.4 Integração de sistemas e dispositivos
 
