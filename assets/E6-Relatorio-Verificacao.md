@@ -5,7 +5,7 @@
 | **Projeto** | MobiAssiste — Mobilidade assistida por voluntários para consultas |
 | **Grupo** | Dinis Carvalho [125804], Hugo Lopes [119012], Inês Cardoso [125738], Guilherme Costa [125636] |
 | **Data/versão** | 2026/12/10, v0.1 (draft) — versão final na entrega (15/12), depois da integração dos PR e da tag `v0.2` |
-| **Sumário** | O MobiAssiste tem dois incrementos implementados: o 1.º (épico #1, pedidos, perfis, matching por voluntários, missão na App e alerta B2B) e o 2.º (épico #2, frota adaptada de parceiros e operador de recurso Táxi/TVDE), mais o pedido de alteração CR-01. Os 43 casos de teste da SRS têm cada um um teste Pest e pelo menos um teste Playwright (API ou ponta a ponta); 62 testes Pest e 50 testes Playwright passam. O pipeline corre a validação OpenSpec, os testes e uma experiência de concorrência em PostgreSQL em cada pull request. Os testes encontraram um defeito no polling de notificações e uma fragilidade do SQLite sob concorrência, ambos corrigidos. |
+| **Sumário** | O MobiAssiste tem dois incrementos implementados: o 1.º (épico #1, pedidos, perfis, matching por voluntários, missão na App e alerta B2B) e o 2.º (épico #2, frota adaptada de parceiros e operador de recurso Táxi/TVDE), mais o pedido de alteração CR-01. Os 43 casos de teste da SRS têm cada um um teste Pest e pelo menos um teste Playwright (API ou ponta a ponta); 72 testes Pest e 50 testes Playwright passam, incluindo os casos de fronteira levantados pelo docente. O pipeline corre a validação OpenSpec, os testes e uma experiência de concorrência em PostgreSQL em cada pull request. Os testes encontraram um defeito no polling de notificações e uma fragilidade do SQLite sob concorrência, ambos corrigidos. |
 
 ## Controlo de versões
 
@@ -80,7 +80,7 @@ Antes de aprovar cada PR, o revisor confirma que o título do teste começa pelo
 
 ### 3.1 Casos de teste
 
-Execução local na máquina de referência (2026-12-09), num *checkout* limpo de cada etapa e no estado final: **62 testes Pest (489 asserções) e 50 testes Playwright, todos a passar**. Dos 62 Pest, 43 correspondem aos casos de teste e 19 são verificações adicionais (esqueleto, acesso por perfil, transições fora de ordem, assinatura B2B inválida, regressões); dos 50 Playwright, 46 cobrem casos de teste e 4 são adicionais.
+Execução local na máquina de referência (2026-12-09), num *checkout* limpo de cada etapa e no estado final: **72 testes Pest (509 asserções) e 50 testes Playwright, todos a passar**. Dos 72 Pest, 43 correspondem aos casos de teste e 29 são verificações adicionais (esqueleto, acesso por perfil, transições fora de ordem, assinatura B2B inválida, regressões e casos de fronteira — secção 3.3); dos 50 Playwright, 46 cobrem casos de teste e 4 são adicionais.
 
 | UC | Casos de teste | Pest | Playwright (ponta a ponta) | Playwright (API) | Resultado |
 |---|---|---|---|---|---|
@@ -108,11 +108,25 @@ RNF medidos nos testes: RNF-01 (cada atribuição < 5 s com 100 pedidos — CT-0
 | 2 | UC-05, matching em SQLite | Duas atribuições simultâneas: a segunda não esperava, escolhia o mesmo voluntário e falhava com `database is locked` (vencedor aleatório) | Experiência de concorrência (`docs/qa/concorrencia-matching.md`), pedida no SCRUM-31 | Ligação SQLite com `transaction_mode = IMMEDIATE` e `busy_timeout = 5000`; em PostgreSQL o `FOR UPDATE` já garantia a espera |
 | 3 | Especificação | Os scenarios de 4 changes do 1.º incremento usavam os IDs dos CT com outro significado (MOBI-01) | Revisão contra a SRS | Specs reescritas a partir da SRS 3.6 |
 
-### 3.3 Concorrência (SCRUM-31)
+### 3.3 Casos de fronteira (perguntas do docente no JIRA)
+
+Os comentários do docente (SCRUM-31, SCRUM-41 e SCRUM-43) perguntavam por situações que os casos de teste da SRS não cobriam. Foram verificadas com testes adicionais (`tests/Feature/UC01/FronteirasCR01Test.php` e `tests/Feature/UC05/FronteirasJanelaTest.php`), todos a passar:
+
+| Pergunta | Verificação | Resultado |
+|---|---|---|
+| A antecedência de 24 h é verificada em cada ocorrência? (SCRUM-43) | Série semanal cuja primeira consulta é daqui a 23h30 | Só a primeira fica "Sob Validação da IPSS"; as seguintes ficam "Pendente de Triagem" |
+| Como se preserva o canal assistido? (SCRUM-41, SCRUM-43) | Série de 4 consultas registada pelo operador da IPSS | As 4 ficam com canal "assistido" e o operador como autor |
+| Exemplos de fronteira da recolha (SCRUM-43) | Recolha igual à calculada (10:10) e um minuto depois (10:11) | 10:10 aceite como "calculada"; 10:11 recusada |
+| Exemplos de fronteira da série (SCRUM-43) | Data-limite igual à primeira consulta; exatamente 12 meses; 12 meses e 1 dia | 1 pedido; 13 pedidos; recusada |
+| Condição de fronteira da janela (SCRUM-31) | Recolha exatamente no fim da janela anterior (12:30) e um minuto antes (12:29) | 12:30 não é conflito; 12:29 é conflito |
+| E se a missão anterior terminar antes? (SCRUM-31) | Missão anterior "Concluída" ou "Cancelada" dentro da janela | O voluntário volta a ser elegível |
+| E se a consulta se atrasar? (SCRUM-31) | — | Não tratado: a janela é fixa (limitação, secção 4) |
+
+### 3.4 Concorrência (SCRUM-31)
 
 Dois processos atribuem em simultâneo dois pedidos com janelas sobrepostas, com um só voluntário disponível. Em PostgreSQL 17 e em SQLite (depois da correção), 3 execuções cada: o segundo processo espera ≈ 1,5 s pela transação do primeiro, não atribui o mesmo voluntário e não dá erro — uma só missão, um pedido "Atribuído" e o outro "Pendente de Triagem". Detalhes e resultados antes da correção em `docs/qa/concorrencia-matching.md`.
 
-### 3.4 Qualidade da aplicação web (Lighthouse)
+### 3.5 Qualidade da aplicação web (Lighthouse)
 
 Lighthouse 13.7 (modo *Navigation*, perfil limpo), sobre a aplicação local e autenticada. Relatórios em `docs/qa/`.
 
@@ -126,7 +140,7 @@ Relação com os RNF: tempos de carregamento bem abaixo dos 2 s do RNF-02; sem f
 
 > **A preencher na v1.0:** repetir sobre a tag `v0.2`, se o docente o pedir (`docs/qa/README.md`).
 
-### 3.5 Rastreabilidade (exemplo)
+### 3.6 Rastreabilidade (exemplo)
 
 CT-05.4 (SRS 3.6: mobilidade severa, carro comum a 1 km, carrinha adaptada a 8 km) → *scenario* "CT-05.4 …" em `openspec/specs/transporte-assistido/spec.md` (requirement *UC-05 Afetação de viatura adaptada de parceiro*) → testes `tests/Feature/UC05/ViaturaAdaptadaTest.php` e `e2e/uc05.spec.ts` com o mesmo ID → código em `app/Modules/Matching/Services/MatchingService.php` (`elegiveis`, BR-02/BR-10) → change `uc-05-s2-viatura-adaptada` → JIRA SCRUM-35.
 
@@ -134,6 +148,7 @@ CT-05.4 (SRS 3.6: mobilidade severa, carro comum a 1 km, carrinha adaptada a 8 k
 
 | Limitação | Impacto | O que falta |
 |---|---|---|
+| Janela reservada fixa (consulta + 2 h) | Se uma consulta se atrasar, o voluntário pode ficar ocupado para além da janela e receber uma missão seguinte sobreposta | Atualizar a janela com o alerta B2B de fim de consulta (UC-11) e reatribuir |
 | UC-07.S2 (recusa do operador) adiado | O simulador aceita sempre; uma recusa deixaria o pedido pendente sem alerta | Slice UC-07.S2 e o seu CT |
 | Épicos #3 e #4 não implementados | Sem extrato do Banco de Tempo, vouchers, credenciação de voluntários, check-in GPS na unidade, dashboard de KPIs | Incrementos seguintes |
 | Sistemas externos simulados | Distâncias em linha reta; hospital e operador Táxi/TVDE simulados; sem push nativo (polling) | Adaptadores reais (ADR-005) |
@@ -145,4 +160,4 @@ CT-05.4 (SRS 3.6: mobilidade severa, carro comum a 1 km, carrinha adaptada a 8 k
 
 ## 5 Uso de IA na verificação
 
-O agente (Claude Code, Claude Opus 5.5) gerou os testes Pest e Playwright a partir dos casos de teste da SRS, os cenários de dados, o pipeline e a experiência de concorrência. O grupo definiu as regras de negócio (BR-01 a BR-10, decisões do CR-01) e revê cada PR com as perguntas da secção 2.3. Os valores dos casos de teste novos (CT-01.11, CT-01.12, CT-04.3, CT-05.4 a CT-07.1) foram propostos pelo agente e **estão a confirmar com o docente** *(atualizar na v1.0)*. Os dois defeitos da secção 3.2 foram encontrados pelos testes gerados e confirmados com testes de regressão que falham sem a correção.
+O agente (Claude Code, Claude Opus 5.5) gerou os testes Pest e Playwright a partir dos casos de teste da SRS, os cenários de dados, o pipeline e a experiência de concorrência. O grupo definiu as regras de negócio (BR-01 a BR-10, decisões do CR-01) e revê cada PR com as perguntas da secção 2.3. Os valores dos casos de teste novos (CT-01.11, CT-01.12, CT-04.3, CT-05.4 a CT-07.1) foram propostos pelo agente e **estão a confirmar com o docente** *(atualizar na v1.0)*. Os defeitos 1 e 2 da secção 3.2 foram encontrados pelos testes gerados e confirmados com testes de regressão que falham sem a correção.

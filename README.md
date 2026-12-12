@@ -60,7 +60,7 @@ Tudo corre em contentores; não é preciso PHP, Composer nem Node instalados, ne
 | Imagens Docker | `composer:2` 316 MB, `node:24-alpine` 244 MB, Playwright 3,65 GB (só para os testes) | medido |
 | Dependências instaladas | `vendor/` 84 MB, `node_modules/` 107 MB | medido |
 | Memória da aplicação em repouso (`app`) | ≈ 67 MiB, CPU ≈ 0 % | medido (`docker stats`, 2026-12-09) |
-| Duração dos testes | Pest ≈ 1,5 s (57 testes); Playwright ≈ 55 s (47 testes, sequenciais) | medido |
+| Duração dos testes | Pest ≈ 1,5 s (72 testes); Playwright ≈ 60 s (50 testes, sequenciais) | medido |
 | Memória durante a suite Playwright | ≈ 1 GiB (Chromium + servidor PHP) | estimativa |
 | Primeiro arranque | ≈ 2–5 min (descarga das imagens e dependências; depende da rede) | estimativa |
 
