@@ -50,6 +50,7 @@ Route::prefix('portal')->name('portal.')
             // UC-06 Frota de parceiros
             Route::get('/frota', [FrotaController::class, 'index'])->name('frota.index');
             Route::post('/frota/{viatura}/disponibilidades', [FrotaController::class, 'definirDisponibilidade'])->name('frota.disponibilidades');
+            Route::post('/frota/{viatura}/bloqueios', [FrotaController::class, 'bloquear'])->name('frota.bloqueios');
         });
     });
 

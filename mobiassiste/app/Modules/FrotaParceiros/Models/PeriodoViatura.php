@@ -30,6 +30,10 @@ class PeriodoViatura extends Model
     public function rotulo(): string
     {
         $fuso = config('mobiassiste.fuso_local');
+        $inicio = $this->inicio->timezone($fuso);
+        if ($inicio->format('H:i') === '00:00' && $this->fim->timezone($fuso)->equalTo($inicio->addDay())) {
+            return $inicio->format('d/m/Y').' (dia inteiro)';
+        }
 
         return $this->inicio->timezone($fuso)->format('d/m/Y H:i').'–'.$this->fim->timezone($fuso)->format('H:i');
     }

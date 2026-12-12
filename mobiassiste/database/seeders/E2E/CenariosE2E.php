@@ -118,6 +118,16 @@ class CenariosE2E
         return ['pedido_id' => $missao->pedido_id, 'missao_id' => $missao->id];
     }
 
+    /** CT-06.2 / CT-06.3: a carrinha AA-11-22 tem disponibilidade em 15/01/2027, 08:00–18:00. */
+    protected function frotaDisponivel15Jan(): array
+    {
+        $carrinha = \App\Modules\FrotaParceiros\Models\ViaturaAdaptada::where('matricula', 'AA-11-22')->firstOrFail();
+        app(\App\Modules\FrotaParceiros\Services\FrotaService::class)
+            ->definirDisponibilidade($carrinha, ['data' => '2027-01-15', 'hora_inicio' => '08:00', 'hora_fim' => '18:00']);
+
+        return ['viatura_id' => $carrinha->id];
+    }
+
     /** CT-15.5: a Benedita tem 2 pedidos e o Gervásio tem 1. */
     protected function utenteDoisPedidos(): array
     {
