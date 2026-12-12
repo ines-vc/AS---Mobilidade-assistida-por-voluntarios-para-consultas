@@ -43,6 +43,12 @@ class DemoSeeder extends Seeder
             'tipo_veiculo' => 'proprio', 'latitude' => $lat + 12 / self::KM_POR_GRAU_LAT, 'longitude' => $lng,
         ]);
 
+        // UC-06 / CT-05.4: carrinha adaptada da Câmara Municipal de Aveiro, com base a 8 km da recolha (para sul)
+        \App\Modules\FrotaParceiros\Models\ViaturaAdaptada::updateOrCreate(['matricula' => 'AA-11-22'], [
+            'parceiro' => 'Câmara Municipal de Aveiro', 'descricao' => 'Carrinha adaptada',
+            'latitude' => $lat - 8 / self::KM_POR_GRAU_LAT, 'longitude' => $lng,
+        ]);
+
         // CT-01.1 / CT-01.3
         $benedita = Utente::updateOrCreate(['nome' => 'Benedita Sousa'], [
             'ipss_id' => $lar->id, 'grau_mobilidade' => 'ligeira', 'condicionantes' => null,

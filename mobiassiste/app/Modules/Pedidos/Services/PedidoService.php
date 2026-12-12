@@ -3,7 +3,9 @@
 namespace App\Modules\Pedidos\Services;
 
 use App\Models\User;
+use App\Infraestrutura\Mapas\MapsGateway;
 use App\Modules\IdentidadeAcesso\Perfil;
+use App\Modules\IntegracaoSaude\Models\UnidadeSaude;
 use App\Modules\Missoes\Services\MissaoService;
 use App\Modules\Notificacoes\Services\NotificacaoService;
 use App\Modules\Pedidos\EstadoPedido;
@@ -29,6 +31,7 @@ class PedidoService
     public function __construct(
         private readonly NotificacaoService $notificacoes,
         private readonly MissaoService $missoes,
+        private readonly MapsGateway $mapas,
     ) {}
 
     /**
@@ -47,7 +50,7 @@ class PedidoService
             'unidade_saude_id' => ['required', 'integer', 'exists:unidades_saude,id'],
             'data' => ['required', 'date_format:Y-m-d'],
             'hora' => ['required', 'date_format:H:i'],
-            'hora_recolha' => ['required', 'date_format:H:i'],                       // BR-07
+            'hora_recolha' => ['nullable', 'date_format:H:i'],                       // BR-07: só para antecipar (CR-01)
             'numero_consulta' => ['required', 'string', 'max:30'],
             'ponto_recolha' => ['required', 'string', 'max:255'],
             'condicionantes' => ['nullable', 'string', 'max:500'],
@@ -66,12 +69,6 @@ class PedidoService
             ]);
         }
 
-        if ($v['hora_recolha'] >= $v['hora']) { // BR-07
-            throw ValidationException::withMessages([
-                'hora_recolha' => 'A hora de recolha tem de ser anterior à hora da consulta.',
-            ]);
-        }
-
         $fuso = config('mobiassiste.fuso_local');
         $primeira = CarbonImmutable::createFromFormat('Y-m-d H:i', "{$v['data']} {$v['hora']}", $fuso);
         if ($primeira->isPast()) {
@@ -83,17 +80,72 @@ class PedidoService
             ? $this->ocorrencias($primeira, $v['periodicidade'], CarbonImmutable::createFromFormat('Y-m-d', $v['data_fim'], $fuso))
             : [$primeira];
 
-        [$hRecolha, $mRecolha] = array_map('intval', explode(':', $v['hora_recolha']));
+        $recolha = $this->recolha($utente, UnidadeSaude::findOrFail($v['unidade_saude_id']), $v['hora'], ($v['hora_recolha'] ?? null) ?: null);
 
         return [
             ...$v,
             'recorrente' => $recorrente,
             'canal' => $this->canalPara($autor),
+            'recolha' => $recolha,
             'ocorrencias' => array_map(fn (CarbonImmutable $consulta) => [
                 'consulta' => $consulta->utc(),
-                'recolha' => $consulta->setTime($hRecolha, $mRecolha)->utc(),
-                'estado' => $this->estadoInicial($consulta),
+                'recolha' => $consulta->subMinutes($recolha['antecedencia_minutos'])->utc(),
+                // Sem cálculo automático, o pedido fica sob validação da IPSS (CR-01)
+                'estado' => $recolha['origem'] === 'manual' ? EstadoPedido::SobValidacao : $this->estadoInicial($consulta),
             ], $datas),
+        ];
+    }
+
+    /**
+     * CR-01 / BR-07: hora de recolha. Calculada = consulta − margem − tempo de viagem (distância entre a
+     * morada do utente e a unidade de saúde, pelo serviço de mapas, à velocidade média, arredondado por
+     * excesso). O requerente só a pode antecipar. Sem localização da morada, a hora é indicada à mão.
+     *
+     * @return array{origem: string, antecedencia_minutos: int, hora: string, hora_calculada: ?string, viagem_minutos: ?int, distancia_km: ?float}
+     */
+    public function recolha(Utente $utente, UnidadeSaude $unidade, string $horaConsulta, ?string $horaIndicada): array
+    {
+        $consulta = CarbonImmutable::createFromFormat('!H:i', $horaConsulta);
+        $antecedenciaIndicada = $horaIndicada ? (int) CarbonImmutable::createFromFormat('!H:i', $horaIndicada)->diffInMinutes($consulta, false) : null;
+
+        if ($utente->latitude === null || $utente->longitude === null) {
+            if ($horaIndicada === null) {
+                throw ValidationException::withMessages([
+                    'hora_recolha' => 'A morada de recolha não tem localização: indique a hora de recolha.',
+                ]);
+            }
+            if ($antecedenciaIndicada <= 0) {
+                throw ValidationException::withMessages([
+                    'hora_recolha' => 'A hora de recolha tem de ser anterior à hora da consulta.',
+                ]);
+            }
+
+            return ['origem' => 'manual', 'antecedencia_minutos' => $antecedenciaIndicada, 'hora' => $horaIndicada,
+                'hora_calculada' => null, 'viagem_minutos' => null, 'distancia_km' => null];
+        }
+
+        $km = $this->mapas->distanciaKm($utente->latitude, $utente->longitude, $unidade->latitude, $unidade->longitude);
+        $bloco = config('mobiassiste.recolha_arredondamento_minutos');
+        $viagem = (int) (ceil($km / config('mobiassiste.recolha_velocidade_kmh') * 60 / $bloco) * $bloco);
+        $antecedencia = config('mobiassiste.recolha_margem_minutos') + $viagem;
+        $calculada = $consulta->subMinutes($antecedencia)->format('H:i');
+
+        if ($antecedenciaIndicada !== null && $antecedenciaIndicada < $antecedencia) {
+            throw ValidationException::withMessages([
+                'hora_recolha' => "A hora de recolha não pode ser depois das {$calculada} (hora calculada para chegar "
+                    .config('mobiassiste.recolha_margem_minutos').' min antes da consulta).',
+            ]);
+        }
+
+        $antecipada = $antecedenciaIndicada !== null && $antecedenciaIndicada > $antecedencia;
+
+        return [
+            'origem' => $antecipada ? 'antecipada' : 'calculada',
+            'antecedencia_minutos' => $antecipada ? $antecedenciaIndicada : $antecedencia,
+            'hora' => $antecipada ? $horaIndicada : $calculada,
+            'hora_calculada' => $calculada,
+            'viagem_minutos' => $viagem,
+            'distancia_km' => round($km, 1),
         ];
     }
 
@@ -173,6 +225,8 @@ class PedidoService
             'numero_consulta' => $v['numero_consulta'],
             'data_hora_consulta' => $o['consulta'],
             'data_hora_recolha' => $o['recolha'],
+            'recolha_origem' => $v['recolha']['origem'],
+            'motivo_validacao' => $v['recolha']['origem'] === 'manual' ? 'Recolha sem cálculo automático (morada sem localização)' : null,
             'ponto_recolha' => $v['ponto_recolha'],
             'recolha_latitude' => $utente->latitude,
             'recolha_longitude' => $utente->longitude,
@@ -197,7 +251,9 @@ class PedidoService
         $pedidos->where('estado', EstadoPedido::SobValidacao)->each(fn (PedidoTransporte $p) => // UC-01.S3
             $this->notificacoes->notificarGestores(
                 'validacao_urgente', 'Validação urgente',
-                "Pedido #{$p->id} de {$utente->nome} com menos de 24 h de antecedência ({$p->dataHoraLocal()}).",
+                $p->motivo_validacao
+                    ? "Pedido #{$p->id} de {$utente->nome} ({$p->dataHoraLocal()}): {$p->motivo_validacao}."
+                    : "Pedido #{$p->id} de {$utente->nome} com menos de 24 h de antecedência ({$p->dataHoraLocal()}).",
                 ['pedido_id' => $p->id],
             ));
 
@@ -207,7 +263,7 @@ class PedidoService
     /** UC-03: histórico do utente, opcionalmente filtrado por estado (A1). */
     public function historico(Utente $utente, ?EstadoPedido $estado = null): Collection
     {
-        return PedidoTransporte::with('missao.voluntario', 'unidadeSaude')
+        return PedidoTransporte::with('missao.voluntario', 'missao.viatura', 'unidadeSaude')
             ->where('utente_id', $utente->id)
             ->when($estado, fn ($q) => $q->where('estado', $estado))
             ->orderByDesc('data_hora_consulta')
@@ -234,6 +290,7 @@ class PedidoService
                 'cancelado_em' => now(),
             ]);
             $this->missoes->cancelarPorPedido($pedido, $tardio);
+            $pedido->servicoRecurso()->where('estado', 'aceite')->update(['estado' => 'cancelado']); // UC-07
         });
 
         if ($tardio) {
@@ -245,5 +302,30 @@ class PedidoService
         }
 
         return $pedido->refresh();
+    }
+
+    /**
+     * UC-04 (CR-01): numa série, cancela esta ocorrência e as seguintes ainda canceláveis; as anteriores e
+     * as concluídas mantêm-se. Cada ocorrência segue as regras do cancelamento (incluindo o tardio).
+     *
+     * @return int nº de pedidos cancelados
+     */
+    public function cancelarSerie(PedidoTransporte $pedido, User $autor, ?string $motivo = null): int
+    {
+        if (! $pedido->serie_id) {
+            $this->cancelar($pedido, $autor, $motivo);
+
+            return 1;
+        }
+
+        $pedidos = PedidoTransporte::where('serie_id', $pedido->serie_id)
+            ->where('data_hora_consulta', '>=', $pedido->data_hora_consulta)
+            ->orderBy('data_hora_consulta')
+            ->get()
+            ->filter(fn (PedidoTransporte $p) => $p->estado->cancelavel());
+
+        $pedidos->each(fn (PedidoTransporte $p) => $this->cancelar($p, $autor, $motivo));
+
+        return $pedidos->count();
     }
 }

@@ -18,6 +18,7 @@
                         <a href="{{ route('portal.utentes.index') }}" class="underline-offset-4 hover:underline" data-testid="nav-utentes">Utentes</a>
                         @if (auth()->user()->perfil === \App\Modules\IdentidadeAcesso\Perfil::GestorIpss)
                             <a href="{{ route('portal.matching.index') }}" class="underline-offset-4 hover:underline" data-testid="nav-matching">Matching</a>
+                            <a href="{{ route('portal.frota.index') }}" class="underline-offset-4 hover:underline" data-testid="nav-frota">Frota</a>
                         @endif
                         <a href="{{ route('portal.notificacoes.index') }}" class="underline-offset-4 hover:underline" data-testid="nav-notificacoes">Notificações</a>
                     @endif

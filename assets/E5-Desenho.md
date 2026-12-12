@@ -4,7 +4,7 @@
 |---|---|
 | **Projeto** | MobiAssiste — Mobilidade assistida por voluntários para consultas |
 | **Grupo** | Dinis Carvalho [125804], Hugo Lopes [119012], Inês Cardoso [125738], Guilherme Costa [125636] |
-| **Data/versão** | 2026/12/02, v0.4 |
+| **Data/versão** | 2026/12/09, v1.1 |
 | **Sumário** | O MobiAssiste liga utentes com mobilidade reduzida a condutores voluntários e frotas adaptadas para deslocações a consultas não urgentes. Este documento define o plano técnico: uma aplicação web Laravel organizada como monólito modular, com áreas por perfil (Portal Web e App do Voluntário em PWA), uma API REST para a App do Voluntário e para a integração B2B com sistemas hospitalares, e adaptadores com simulador para os sistemas externos (Google Maps, sistema hospitalar, Táxi/TVDE, plataforma municipal). |
 
 ## Controlo de versões
@@ -14,7 +14,8 @@
 | 2026/11/18 | Grupo | v0.1 — primeira proposta: requisitos com impacto, vista lógica, ADR, integração B2B e API. | `b11ec0e` (OpenSpec init), `7b8d295` (`UC-01.S1`), `d37412f` (propostas nucleares), `ef93933` (E4-SRS) |
 | 2026/11/18 | Grupo | v0.2 — 1.º incremento implementado: contrato da API e mapeamento slice → endpoint → módulo → teste atualizados. | `6af229e` — 12 changes arquivadas em `openspec/changes/archive/2026-11-18-*` e 4 specs em `openspec/specs/` |
 | 2026/11/25 | Grupo | v0.3 — fecho da Iteração 4: alinhamento das rotas/perfis, frontend sem Alpine.js, simulador B2B, sincronização de estados, matching exclusivo e registo de utilização de IA. | Revisão final da Iteração 4 (`phpunit.xml`, `.env.testing`, `openspec/config.yaml`, `MatchingService`, `ADR-001/004/005`, `E5-Desenho.md`) |
-| 2026/12/02 | Grupo | v0.4 — change requests CR-01 (hora de recolha), CR-02 (consultas recorrentes) e CR-03 (área do utente e do familiar): ADR-008, módulo Área do Utente, rotas `/utente` e mapeamento dos slices UC-01.S4, UC-01.S5, UC-15.S1 e UC-15.S2. | 4 changes arquivadas em `openspec/changes/archive/2026-12-02-*`; nova capability `area-utente`; `docs/srs/CR-alteracoes-SRS.md`; `docs/backlog/` |
+| 2026/12/02 | Grupo | v0.4 — change requests CR-01 (hora de recolha), CR-02 (consultas recorrentes) e CR-03 (área do utente e do familiar): ADR-008, módulo Área do Utente, rotas `/utente` e mapeamento dos slices UC-01.S4, UC-01.S5, UC-15.S1 e UC-15.S2. | 4 changes arquivadas em `openspec/changes/archive/2026-12-02-*`; nova capability `area-utente` |
+| 2026/12/09 | Grupo | v1.1 — Iteração 5: ADR-002 (estratégia de teste, Pest + Playwright, pipeline CI); 2.º incremento (FrotaParceiros, OperadoresRecurso, adaptador Táxi/TVDE com simulador); regras de seleção do matching (BR-10, issue MOBI-03); CR-01 com MODIFIED; mapeamento dos slices UC-05.S2, UC-05.S3, UC-06.S1, UC-06.S2, UC-07.S1. | Ramos/PR: `iter5-verificacao-playwright`, `docs-srs-cr01`, `cr-01-hora-recolha`, `uc-06-s1-disponibilidade-frota`, `uc-06-s2-bloqueio-conflitos`, `uc-05-s2-viatura-adaptada`, `uc-05-s3-uc-07-s1-operador-recurso`; `docs/cr/CR-01.md`; `docs/srs/E4b-SRS.md` |
 
 ---
 
@@ -36,7 +37,7 @@ Os módulos de *frontend* integram com a lógica aplicacional de duas formas (ve
 
 ### 1.2 Como é que utilizamos os recursos de AI
 
-- **Agentes, modelo e processo:** Claude Code (Anthropic, modelo Claude Opus 5.5) na geração inicial dos artefactos e código dos slices da Iteração 4, e Antigravity na auditoria, validação e alinhamento final da Iteração 4. **OpenSpec** versão 1.13.0, seguindo o fluxo spec-driven (`proposal.md`, delta `spec.md`, `design.md`, `tasks.md` e arquivo após verificação dos testes).
+- **Agentes, modelo e processo:** Claude Code (Anthropic, modelo Claude Opus 5.5) na geração inicial dos artefactos e código dos slices da Iteração 4, e Antigravity na auditoria, validação e alinhamento final da Iteração 4. Na Iteração 5, o Claude Code gerou as changes do 2.º épico e do CR-01, a implementação, os testes Pest e Playwright (um por caso de teste, com os valores da SRS) e o pipeline; os valores dos casos de teste novos (CT-05.4 a CT-07.1) foram propostos pelo agente e confirmados pelo grupo, e cada pull request foi revisto por outro membro (ver ADR-002, "Verificação dos testes gerados pelo agente"). **OpenSpec** versão 1.13.0, seguindo o fluxo spec-driven (`proposal.md`, delta `spec.md`, `design.md`, `tasks.md` e arquivo após verificação dos testes).
 - **Gerado com apoio do agente:** primeira versão deste documento (estrutura, tabelas e diagramas Mermaid), rascunhos dos ADR em `docs/adr/`, especificação dos 12 slices arquivados em `openspec/changes/archive/` e código/testes Pest dos respetivos módulos em `mobiassiste/`.
 - **Escrito e decidido pelo grupo:** escolha da stack e das alternativas (ADR-001), divisão em módulos e fronteiras entre camadas (ADR-003 a ADR-007), regras de negócio (BR-01 a BR-06) e casos de teste da SRS (secção 3.6), definição dos dados de demonstração (`DemoSeeder`) e validação/correção dos `design.md` e da documentação de fecho da iteração.
 - **Revisão e controlo de qualidade:** cada alteração produzida pelo agente foi revista por elementos do grupo e validada face aos casos de teste da SRS (valores concretos de DADO/QUANDO/ENTÃO, ex.: consulta nº 48213, voluntários a 3 km e a 12 km, duração 2h10 → crédito 2h15) e à conformidade estrita com `openspec validate --all --strict` e `php artisan test`. O que saiu do âmbito do slice foi revertido ou registado como futuro.
@@ -103,10 +104,13 @@ flowchart TB
       INT["★ Integração Saúde"]
       NOT["★ Notificações"]
     end
+    subgraph INC2["2.º incremento"]
+      direction LR
+      FRO["★★ Frota de Parceiros"]
+      REC["★★ Operadores de Recurso"]
+    end
     subgraph FUT["Incrementos seguintes"]
       direction LR
-      FRO["Frota de Parceiros"]
-      REC["Operadores de Recurso"]
       VOL["Credenciação"]
       MET["Métricas"]
     end
@@ -140,13 +144,13 @@ A articulação entre os módulos decorre da seguinte forma:
 | Área do Utente (UI) | Vistas mobile-first para o utente e o familiar/cuidador (`AreaUtenteController`); usa os serviços de Perfis e Pedidos e a regra de acesso BR-09. | UC-15 | ★ (CR-03) |
 | Perfis | Utentes, grau de mobilidade e condicionantes, IPSS parceiras e associação familiar ↔ utente. Valida a elegibilidade social (BR-03) e o acesso por perfil (BR-09). | UC-02, UC-15 | ★ |
 | Pedidos de Transporte | Submissão (BR-01: antecedência de 24 h; BR-07: hora de recolha; BR-08: séries recorrentes), histórico, estados e cancelamento do `PedidoTransporte`. | UC-01, 03, 04 | ★ |
-| Matching | Escolhe o voluntário ou viatura com melhor pontuação (BR-02), reserva o recurso e cria a missão. Usa o adaptador de mapas para as distâncias. | UC-05 | ★ (S1) |
+| Matching | Escolhe o recurso pela BR-10 (exclusão, distância, desempate) — voluntário ou viatura adaptada (BR-02) —, reserva-o e cria a missão; sem recurso, aciona o UC-07 (BR-06). Usa o adaptador de mapas para as distâncias. | UC-05 | ★ (S1), ★★ (S2, S3) |
 | Missões | Máquina de estados da missão (Atribuída → Aceite → Em Recolha → Em Consulta → Em Regresso → Concluída; ou Cancelada) e carimbos temporais. | UC-08, 12 | ★ (S1) |
 | Banco de Tempo | Créditos por missão concluída, com arredondamento por excesso a blocos de 15 min (BR-04), saldo e vouchers. | UC-08, 09, 10 | ★ (crédito) |
 | Integração Saúde (B2B) | Recebe e autentica (HMAC) os eventos hospitalares, correlaciona-os com a missão pelo nº da consulta e regista o tempo retido (BR-05). | UC-11 | ★ (S1) |
 | Notificações | Cria e entrega notificações aos atores (persistidas, lidas pela App por polling ou Web Push). | transversal | ★ |
-| Frota de Parceiros | Disponibilidade e bloqueios das viaturas adaptadas. | UC-06 | — |
-| Operadores de Recurso | Reencaminhamento para Táxi/TVDE (BR-06). | UC-07 | — |
+| Frota de Parceiros | Catálogo das viaturas adaptadas dos parceiros, períodos de disponibilidade, bloqueios para manutenção e conflitos de horário (`FrotaService::estaDisponivel`, usado pelo matching). | UC-06 | ★★ (2.º incr.) |
+| Operadores de Recurso | Reencaminhamento para Táxi/TVDE quando não há recurso a menos de 2 h da recolha (BR-06), através do `TransporteRecursoGateway` (simulador). | UC-05 E1, UC-07 | ★★ (2.º incr.) |
 | Credenciação de Voluntários | Validação de documentos e autorizações por tipo de missão. | UC-14 | — |
 | Métricas e KPIs | Dashboard de tempos de espera e faltas para gestores e unidades de saúde. | UC-13 | — |
 
@@ -156,25 +160,31 @@ Regras de dependência:
 - Os módulos de domínio comunicam através dos serviços públicos uns dos outros, nunca através das tabelas de outro módulo.
 - Os sistemas externos só são acedidos através de **interfaces de adaptador** (ex.: `MapsGateway`). A implementação concreta (simulador ou real) é escolhida por configuração (ADR-005).
 
-**Delimitação e exclusividade do Matching (1.º incremento, UC-05.S1):**
+**Delimitação e exclusividade do Matching (UC-05.S1 a S3; regras na BR-10, issue MOBI-03):**
 
-- **Âmbito:** executa de forma síncrona sobre pedidos em `Pendente de Triagem`, selecionando o voluntário com menor distância Haversine (`SimuladorMaps`). A integração com frota adaptada de parceiros (`UC-06`) e operadores de recurso Táxi/TVDE (`UC-07`) fica para incrementos seguintes, pelo que pedidos sem voluntário compatível (ex.: mobilidade `severa` sem viatura adaptada) permanecem em `Pendente de Triagem`.
-- **Disponibilidade e janela de exclusividade:** um voluntário é elegível quando tem `autorizado = true`, `disponivel = true`, viatura compatível (`BR-02`) e nenhuma `Missao` ativa (`Atribuída`, `Aceite`, `Em Recolha`, `Em Consulta`, `Em Regresso`) numa janela de **±4 horas** em torno de `data_hora_consulta` (`MissaoService::JANELA_OCUPACAO_HORAS`).
-- **Exclusividade sob concorrência:** cada atribuição corre numa transação (`DB::transaction`) com bloqueio pessimista (`lockForUpdate()`) sobre o `PedidoTransporte` e sobre os registos de `Voluntario` candidatos (`MatchingService::atribuir`), impedindo alocações simultâneas para a mesma janela horária. O cancelamento do pedido passa a missão a `Cancelada` e liberta imediatamente o voluntário.
+- **S1 (1.º incremento):** voluntários com veículo próprio para utentes com mobilidade ligeira ou moderada. **S2 (2.º incremento):** utentes com mobilidade severa só podem ter viatura adaptada — de parceiro, com disponibilidade no calendário do UC-06 e sem manutenção, ou de voluntário com `tipo_veiculo = adaptado`. **S3 (2.º incremento):** sem recurso elegível e a menos de 2 h da recolha, o pedido segue para o operador Táxi/TVDE (UC-07, BR-06); mobilidade severa nunca vai de táxi e gera um alerta ao gestor.
+- **Seleção (BR-10), por esta ordem:** (1) **exclusão** — não autorizado, não disponível, incompatível com a mobilidade (BR-02, condição obrigatória e não peso), viatura sem disponibilidade ou em manutenção, ou com missão ativa cuja janela se sobreponha; (2) **ordenação** — distância ao ponto de recolha em km (2 casas decimais), calculada pelo `MapsGateway` (`SimuladorMaps`, Haversine, no projeto); (3) **desempate** — menos missões concluídas nos últimos 30 dias, voluntário antes de viatura, identificador mais baixo. Não há pesos numéricos.
+- **Janela reservada por missão:** da hora de recolha até à hora da consulta + 2 h (`MissaoService::janela`; consulta e regresso estimados). Pedidos anteriores ao CR-01, sem hora de recolha, usam consulta − 45 min.
+- **Dois pedidos para o mesmo recurso:** os pedidos são processados por ordem da hora da consulta; o primeiro reserva o recurso e, para o seguinte, esse recurso deixa de ser elegível (CT-05.5).
+- **Exclusividade sob concorrência:** cada atribuição corre numa transação (`DB::transaction`) com `lockForUpdate()` sobre o pedido e os recursos candidatos, e só depois verifica as janelas ocupadas. **Em PostgreSQL** (produção, ADR-001) o `FOR UPDATE` faz uma segunda atribuição simultânea esperar e, ao continuar, ver o recurso ocupado. **Em SQLite** (desenvolvimento, testes e demonstração) o `FOR UPDATE` é ignorado; por isso a ligação usa `transaction_mode = IMMEDIATE` e `busy_timeout = 5000`, o que serializa as transações e produz o mesmo resultado. Evidência: `docs/qa/concorrencia-matching.md` (dois processos em simultâneo, 3 execuções por motor; também no pipeline).
 
-**Sincronização de estados (`PedidoTransporte`, `Missao` e eventos B2B):**
+**Sincronização de estados (`PedidoTransporte`, `Missao`, `ServicoRecurso` e eventos B2B):**
 
-| Momento / Ação | `PedidoTransporte` | `Missao` | Efeito / Módulo |
+| Momento / Ação | `PedidoTransporte` | `Missao` / `ServicoRecurso` | Efeito / Módulo |
 |---|---|---|---|
-| Submissão com antecedência ≥ 24 h (BR-01) | `Pendente de Triagem` | — | `Pedidos`: pedido elegível para matching; notifica autor. |
-| Submissão com antecedência < 24 h (BR-01) | `Sob Validação da IPSS` | — | `Pedidos`: emite alerta `validacao_urgente` aos gestores (não entra no matching automático). |
-| Execução do matching (`MatchingService`) | `Atribuído` | `Atribuída` | `Matching` + `Missoes`: atribuição exclusiva na janela de ±4 h; notifica voluntário. |
-| Aceitação e etapas na App (`UC-08`) | `Atribuído` | `Aceite` → `Em Recolha` → `Em Consulta` | `Missoes`: transições sequenciais via API `/api/v1/missoes/{id}/...` (422 se fora de ordem) com carimbos temporais. |
-| Webhook B2B `entrada_consulta` | `Atribuído` *(inalterado)* | *(inalterado)* | `IntegracaoSaude`: autentica HMAC, garante idempotência e regista auditoria em `eventos_b2b` com `missao_id = null` (correlação completa reservada ao `UC-12`, Épico #4). |
-| Webhook B2B `fim_consulta` (`UC-11`) | `Atribuído` *(inalterado)* | `Em Consulta` *(exigido)* | `IntegracaoSaude` + `Missoes`: regista `fim_consulta_em` e `alerta_regresso_em` (BR-05) e notifica voluntário com rota de regresso. |
-| Check-in de regresso (`UC-08`) | `Atribuído` | `Em Regresso` | `Missoes`: regista `regresso_em`. |
-| Conclusão da missão (`UC-08`) | `Concluído` | `Concluída` | `Missoes` + `BancoTempo`: na mesma transação, conclui pedido e credita tempo (`recolha_em` → `concluida_em`, múltiplos de 15 min, BR-04). |
-| Cancelamento do pedido (`UC-04`) | `Cancelado` | `Cancelada` *(se existir ativa)* | `Pedidos` + `Missoes`: liberta voluntário na janela horária; se < 2 h da consulta, marca `cancelamento_tardio` e alerta gestores. |
+| Submissão com antecedência ≥ 24 h (BR-01) | `Pendente de Triagem` | — | `Pedidos`: hora de recolha **calculada** (consulta − 15 min − viagem pelo `MapsGateway`; só antecipável; BR-07, CR-01); numa consulta recorrente, um pedido por ocorrência, cada um com a sua recolha (BR-08); notifica autor. |
+| Submissão com a morada sem localização (CR-01) | `Sob Validação da IPSS` (`motivo_validacao`) | — | `Pedidos`: hora de recolha indicada à mão; alerta aos gestores. |
+| Submissão com antecedência < 24 h (BR-01) | `Sob Validação da IPSS` | — | `Pedidos`: alerta `validacao_urgente` aos gestores (não entra no matching automático). |
+| Matching: voluntário elegível (UC-05.S1) | `Atribuído` | `Missao` `Atribuída` (`voluntario_id`) | `Matching` + `Missoes`: reserva a janela; notifica o voluntário. |
+| Matching: viatura adaptada (UC-05.S2) | `Atribuído` | `Missao` `Atribuída` (`viatura_id`) | `Matching` + `FrotaParceiros`: reserva a viatura na janela; notifica os gestores (`viatura_reservada`). |
+| Matching sem recurso, recolha < 2 h (UC-05.S3 → UC-07) | `Atribuído` | `ServicoRecurso` `aceite` (sem missão) | `OperadoresRecurso`: operador, motorista, referência e tarifa; notifica o autor e o utente (`pedido_reencaminhado`). |
+| Matching sem recurso, recolha ≥ 2 h | `Pendente de Triagem` *(inalterado)* | — | Aguarda nova execução; mobilidade severa a < 2 h gera alerta `sem_recurso` aos gestores. |
+| Aceitação e etapas na App (UC-08) | `Atribuído` | `Aceite` → `Em Recolha` → `Em Consulta` | `Missoes`: transições sequenciais via API (422 se fora de ordem), com carimbos temporais. |
+| Webhook B2B `entrada_consulta` | *(inalterado)* | *(inalterado)* | `IntegracaoSaude`: HMAC, idempotência e auditoria em `eventos_b2b` (correlação completa no UC-12, épico #4). |
+| Webhook B2B `fim_consulta` (UC-11) | *(inalterado)* | `Em Consulta` *(exigido)* | Regista `fim_consulta_em` e `alerta_regresso_em` (BR-05) e notifica o voluntário com a rota. **Reenvio do mesmo `id_evento`:** 202 sem nova notificação nem novos carimbos. Missão noutro estado: 404, sem efeitos. |
+| Check-in de regresso (UC-08) | `Atribuído` | `Em Regresso` | `Missoes`: regista `regresso_em`. |
+| Conclusão da missão (UC-08) | `Concluído` | `Concluída` | Na mesma transação, conclui o pedido e credita o tempo (`recolha_em` → `concluida_em`, múltiplos de 15 min, BR-04); um movimento por missão (`missao_id` único), por isso uma repetição não credita duas vezes. |
+| Cancelamento do pedido (UC-04) | `Cancelado` | `Missao` `Cancelada` / `ServicoRecurso` `cancelado` | Liberta o recurso; notifica o voluntário ou, se for viatura, os gestores. A menos de 2 h **da hora de recolha** (BR-07, CR-01): `cancelamento_tardio` e alerta aos gestores. |
 
 ### 2.4 Integração de sistemas e dispositivos
 
@@ -182,7 +192,7 @@ Regras de dependência:
 |---|---|---|---|
 | Sistema Hospitalar (API B2B) | Entrada: o hospital chama o MobiAssiste | Webhook HTTPS/JSON, assinado com HMAC-SHA256 | **Simulador**: comando `php artisan simular:fim-consulta {nº}` |
 | Google Maps (distâncias, rotas) | Saída | REST (Distance Matrix, Directions) | **Simulador**: distância em linha reta (Haversine) a partir das coordenadas guardadas; rota = link de navegação |
-| Táxi/TVDE | Saída | REST | — |
+| Táxi/TVDE | Saída | REST | **Simulador** `SimuladorTransporteRecurso` (aceita à tarifa convencionada; 2.º incremento) |
 | Plataforma Municipal de Recompensas | Saída | REST | — |
 | Notificações push | Saída | Web Push (VAPID) | Polling da App (ADR-006) |
 
@@ -238,7 +248,7 @@ Cada ADR tem um ficheiro em `docs/adr/`, referido no contexto do OpenSpec. Uma d
 | ADR | Decisão | Alternativas consideradas | Consequências |
 |---|---|---|---|
 | [ADR-001](../docs/adr/ADR-001-stack.md) | Backend **PHP ≥ 8.3 + Laravel 13**. Frontend **Blade + Tailwind CSS + JavaScript nativo** (PWA na App do Voluntário). Base de dados **PostgreSQL** (SQLite em testes e desenvolvimento local). Testes do 1.º incremento com **Pest 5** (testes de funcionalidade e de API). | Node/TypeScript (Express + React): duas *codebases* e mais configuração. Python (FastAPI + React): o grupo tem menos experiência. Java (Spring Boot): esqueleto mais pesado para o prazo. PHP sem *framework*: sem ORM, *migrations* nem testes prontos. | Rotas, ORM, *migrations*, validação, encriptação e testes já incluídos. Um teste por *scenario*, com o nome iniciado pelo ID do CT. HTML no servidor com `data-testid`, pronto para Playwright na Iteração 5. Menos adequado a uma futura app nativa (mitigado pela API REST). |
-| ADR-002 | *(reservado: estratégia de teste, a acrescentar na v1.1, Iteração 5)* | — | — |
+| [ADR-002](../docs/adr/ADR-002-estrategia-teste.md) | **Estratégia de teste**: Pest (regras e fronteiras, no servidor), Playwright à API (`e2e/api`) e de ponta a ponta (`e2e/`, Portal em *desktop* e App/área do utente em telemóvel); título de cada teste começa pelo ID do CT; dados repostos por cenário (`/_e2e/cenario`, só em `APP_ENV=e2e`). **Pipeline** GitHub Actions em cada PR e no `main`: `openspec validate --strict`, compilação, Pest e Playwright. | Só Pest (não exercita o navegador); só Playwright pela interface (lento e frágil nos valores de fronteira). | Rastreabilidade CT → scenario → teste → pipeline; a aplicação arranca no próprio *job* (SQLite e simuladores); suite de ponta a ponta sequencial (~1 min). |
 | [ADR-003](../docs/adr/ADR-003-monolito-modular-api.md) | **Monólito modular** em camadas. O Portal Web é renderizado no servidor e chama a camada de aplicação. A **API REST /api/v1** serve a App do Voluntário e os sistemas externos. | Microserviços: custo operacional desproporcionado para 4 pessoas e 1 semestre. SPA + API para tudo: duplica validações e atrasa o 1.º incremento. | Um só *deploy* e uma só BD. Fronteiras entre módulos mantidas por convenção (pastas e serviços). A API é o contrato estável para a App e para os parceiros B2B. |
 | [ADR-004](../docs/adr/ADR-004-canais-pwa.md) | **Uma aplicação web com áreas por perfil**. A "app móvel" do voluntário é uma **PWA** responsiva, sem app nativa no 1.º incremento. | App nativa (Flutter/React Native): não testável com Playwright e obriga a uma segunda *codebase*. Apps web separadas por ator: duplicam autenticação e componentes. | Toda a UI é testável com Playwright (*viewport* móvel para a App). A PWA é instalável no ecrã inicial. Push em iOS limitado, mitigado por polling (ADR-006). |
 | [ADR-005](../docs/adr/ADR-005-adaptadores-simuladores.md) | Sistemas externos atrás de **interfaces de adaptador**, com **simulador** por omissão em desenvolvimento e testes. | Chamar as APIs reais diretamente: testes lentos, pagos e não determinísticos. | Testes determinísticos com os valores dos CT (ex.: 3 km e 12 km no CT-05.1). Trocar de fornecedor não altera o domínio. |
@@ -254,7 +264,7 @@ O desenho chega ao agente através do `openspec/config.yaml`. Excerto a acrescen
 context: |
   # (linhas da Iteração 3: idioma, projeto, atores, conceitos, restrições)
   Arquitetura: docs/design/E5-Desenho.md. Monólito modular Laravel em camadas (UI → API/Controllers → Serviços de domínio → Infraestrutura).
-  Módulos: IdentidadeAcesso, Perfis, Pedidos, Matching, Missoes, BancoTempo, IntegracaoSaude, Notificacoes (1.º incremento); FrotaParceiros, OperadoresRecurso, Credenciacao, Metricas (futuro).
+  Módulos: IdentidadeAcesso, Perfis, Pedidos, Matching, Missoes, BancoTempo, IntegracaoSaude, Notificacoes, AreaUtente (1.º incremento); FrotaParceiros, OperadoresRecurso (2.º incremento); Credenciacao, Metricas (futuro).
   Decisões: docs/adr/ (ADR-001 stack: Laravel 13 + Blade/Tailwind + JS nativo + PostgreSQL, testes com Pest).
   Contrato da API: secção 3.1 do E5 (e docs/api/openapi.yaml, se existir). Não criar endpoints fora do contrato.
   Integrações (Google Maps, Sistema Hospitalar, Táxi/TVDE, Plataforma Municipal) através de adaptadores, com simulador.
@@ -294,7 +304,7 @@ O Portal Web não usa a API: as suas rotas web (`/portal/...`) chamam os mesmos 
 | missoes | `POST /api/v1/missoes/{id}/checkins` | Registar uma etapa: `{etapa: "recolha" \| "chegada" \| "regresso"}`; fora de ordem → 422 | ★ |
 | missoes | `POST /api/v1/missoes/{id}/conclusao` | Encerrar a missão, concluir o pedido e creditar o Banco de Tempo (BR-04) | ★ |
 | notificacoes | `GET /api/v1/notificacoes?desde={timestamp}` | Notificações novas do utilizador autenticado (polling, ADR-006) | ★ |
-| matching | `POST /api/v1/matching/execucoes` | Acionar o motor de matching (Gestor da IPSS); devolve as atribuições e a duração de cada uma | ★ |
+| matching | `POST /api/v1/matching/execucoes` | Acionar o motor de matching (Gestor da IPSS); devolve, por pedido, `atribuido`, `recurso`, `tipo_recurso` (`voluntario` \| `viatura` \| `operador`), `distancia_km`, `duracao_ms` e `motivo` | ★ |
 | pedidos | `POST /api/v1/pedidos` | Submeter pedido de transporte | futuro |
 | pedidos | `GET /api/v1/pedidos?utente={id}&estado={estado}` | Listar e filtrar os pedidos de um utente | futuro |
 | pedidos | `GET /api/v1/pedidos/{id}` | Detalhe de um pedido | futuro |
@@ -324,5 +334,10 @@ O Portal Web não usa a API: as suas rotas web (`/portal/...`) chamam os mesmos 
 | UC-01.S5 (CR-02) | CT-01.8, CT-01.9, CT-01.10 | `POST /portal/pedidos/resumo`, `POST /portal/pedidos` (e equivalentes em `/utente`) | Pedidos; Notificacoes | `tests/Feature/UC01/PedidoRecorrenteTest.php` |
 | UC-15.S1 (CR-03) | CT-15.1, CT-15.2, CT-15.3 | `GET /utente`, `GET /utente/u/{id}`, `…/pedidos/novo`, `POST …/pedidos/resumo`, `POST …/pedidos`, `GET …/pedidos/{p}`, `POST …/pedidos/{p}/cancelamento`, `GET`/`PUT …/perfil` | Área do Utente; Perfis; Pedidos | `tests/Feature/UC15/AreaFamiliarTest.php` |
 | UC-15.S2 (CR-03) | CT-15.4, CT-15.5 | as mesmas rotas `/utente` (o utente é encaminhado para a sua página) | Área do Utente; Perfis; Pedidos | `tests/Feature/UC15/AreaUtenteTest.php` |
+| CR-01 (UC-01.S4, UC-01.S5, UC-04) | CT-01.1, CT-01.6–CT-01.8, CT-01.11, CT-01.12, CT-04.2, CT-04.3 | `POST /portal/pedidos/resumo`, `POST /portal/pedidos`, `POST /portal/pedidos/{id}/cancelamento` (`ambito`) e equivalentes em `/utente` | Pedidos; Missoes; Infraestrutura/Mapas | `tests/Feature/UC01/HoraRecolhaTest.php`, `tests/Feature/UC04/CancelarSerieTest.php`, `e2e/cr01.spec.ts` |
+| UC-05.S2 (2.º incr.) | CT-05.4, CT-05.5; CT-05.6, CT-05.7 (BR-10) | `POST /portal/matching`; `POST /api/v1/matching/execucoes` | Matching; Missoes; FrotaParceiros; Notificacoes | `tests/Feature/UC05/ViaturaAdaptadaTest.php`, `e2e/uc05.spec.ts`, `e2e/api/uc05.api.spec.ts` |
+| UC-05.S3 + UC-07.S1 (2.º incr.) | CT-05.8, CT-05.9, CT-07.1 | `POST /portal/matching`; `POST /api/v1/matching/execucoes`; `GET /portal/pedidos/{id}` | Matching; OperadoresRecurso; Infraestrutura/TransporteRecurso; Pedidos | `tests/Feature/UC07/OperadorRecursoTest.php`, `e2e/uc07.spec.ts` |
+| UC-06.S1 (2.º incr.) | CT-06.1 | `GET /portal/frota`, `POST /portal/frota/{viatura}/disponibilidades` | FrotaParceiros | `tests/Feature/UC06/DisponibilidadeFrotaTest.php`, `e2e/uc06.spec.ts` |
+| UC-06.S2 (2.º incr.) | CT-06.2, CT-06.3 | `POST /portal/frota/{viatura}/bloqueios`, `GET /portal/frota?verificar_data=&verificar_hora=` | FrotaParceiros | `tests/Feature/UC06/BloqueioConflitosTest.php`, `e2e/uc06.spec.ts` |
 
-Rastreabilidade: caso de teste (SRS 3.6) → *scenario* com o mesmo ID em `openspec/specs/<capability>/spec.md` → teste Pest com o nome iniciado pelo ID → código no módulo indicado (`mobiassiste/app/Modules/<Modulo>`). As changes arquivadas estão em `openspec/changes/archive/`.
+Rastreabilidade: caso de teste (SRS 3.6) → *scenario* com o mesmo ID em `openspec/specs/<capability>/spec.md` → teste Pest e teste Playwright com o nome iniciado pelo ID (`npx playwright test --grep "CT-05"`) → resultado no pipeline (`.github/workflows/ci.yml`) → código no módulo indicado (`mobiassiste/app/Modules/<Modulo>`). As changes arquivadas estão em `openspec/changes/archive/`.

@@ -84,15 +84,20 @@ class AreaUtenteController extends Controller
     {
         $this->autorizarPedido($request, $utente, $pedido);
 
-        return view('utente.pedido', ['utente' => $utente, 'pedido' => $pedido->load('unidadeSaude', 'missao.voluntario', 'autor')]);
+        return view('utente.pedido', ['utente' => $utente, 'pedido' => $pedido->load('unidadeSaude', 'missao.voluntario', 'missao.viatura', 'servicoRecurso', 'autor')]);
     }
 
     /** UC-04 */
     public function cancelar(Request $request, Utente $utente, PedidoTransporte $pedido): RedirectResponse
     {
         $this->autorizarPedido($request, $utente, $pedido);
-        $motivo = $request->validate(['motivo' => ['nullable', 'string', 'max:255']])['motivo'] ?? null;
-        $pedido = $this->pedidos->cancelar($pedido, $request->user(), $motivo);
+        $v = $request->validate(['motivo' => ['nullable', 'string', 'max:255'], 'ambito' => ['nullable', 'in:esta,seguintes']]);
+        if (($v['ambito'] ?? 'esta') === 'seguintes') { // UC-04 (CR-01)
+            $n = $this->pedidos->cancelarSerie($pedido, $request->user(), $v['motivo'] ?? null);
+
+            return redirect()->route('utente.pedido', [$utente, $pedido])->with('sucesso', "Cancelados {$n} pedidos da série (este e os seguintes).");
+        }
+        $this->pedidos->cancelar($pedido, $request->user(), $v['motivo'] ?? null);
 
         return redirect()->route('utente.pedido', [$utente, $pedido])->with('sucesso', 'Pedido cancelado.');
     }

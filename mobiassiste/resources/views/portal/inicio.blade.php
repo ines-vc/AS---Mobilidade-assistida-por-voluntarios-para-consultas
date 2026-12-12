@@ -7,6 +7,7 @@
     $opcoes = array_filter([
         ['titulo' => 'Utentes', 'texto' => 'Perfis de mobilidade, histórico de pedidos e novo pedido de transporte.', 'uc' => 'UC-01 · UC-02 · UC-03 · UC-04', 'rota' => route('portal.utentes.index'), 'id' => 'utentes'],
         $gestor ? ['titulo' => 'Matching', 'texto' => 'Atribuir os pedidos pendentes a voluntários.', 'uc' => 'UC-05', 'rota' => route('portal.matching.index'), 'id' => 'matching'] : null,
+        $gestor ? ['titulo' => 'Frota de parceiros', 'texto' => 'Disponibilidade das viaturas adaptadas dos parceiros.', 'uc' => 'UC-06', 'rota' => route('portal.frota.index'), 'id' => 'frota'] : null,
         ['titulo' => 'Notificações', 'texto' => 'Confirmações, alertas de validação e cancelamentos.', 'uc' => 'Notificações', 'rota' => route('portal.notificacoes.index'), 'id' => 'notificacoes'],
         ['titulo' => 'Unidades de saúde', 'texto' => 'Hospitais e centros de saúde parceiros.', 'uc' => 'Integração Saúde', 'rota' => route('portal.unidades-saude.index'), 'id' => 'unidades-saude'],
     ]);

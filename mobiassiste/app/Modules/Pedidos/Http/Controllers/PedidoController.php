@@ -64,7 +64,7 @@ class PedidoController extends Controller
     {
         abort_unless($this->perfis->podeVer($request->user(), $pedido->utente), 403);
 
-        return view('portal.pedidos.show', ['pedido' => $pedido->load('utente', 'unidadeSaude', 'autor', 'missao.voluntario')]);
+        return view('portal.pedidos.show', ['pedido' => $pedido->load('utente', 'unidadeSaude', 'autor', 'missao.voluntario', 'missao.viatura', 'servicoRecurso')]);
     }
 
     /** UC-03 Histórico e Pedidos (A1 filtro por estado) */
@@ -85,9 +85,15 @@ class PedidoController extends Controller
     public function cancelar(Request $request, PedidoTransporte $pedido): RedirectResponse
     {
         abort_unless($this->perfis->podeVer($request->user(), $pedido->utente), 403);
-        $motivo = $request->validate(['motivo' => ['nullable', 'string', 'max:255']])['motivo'] ?? null;
+        $v = $request->validate(['motivo' => ['nullable', 'string', 'max:255'], 'ambito' => ['nullable', 'in:esta,seguintes']]);
 
-        $pedido = $this->pedidos->cancelar($pedido, $request->user(), $motivo);
+        if (($v['ambito'] ?? 'esta') === 'seguintes') { // UC-04 (CR-01): esta e as seguintes da série
+            $n = $this->pedidos->cancelarSerie($pedido, $request->user(), $v['motivo'] ?? null);
+
+            return redirect()->route('portal.pedidos.show', $pedido)->with('sucesso', "Cancelados {$n} pedidos da série (este e os seguintes).");
+        }
+
+        $pedido = $this->pedidos->cancelar($pedido, $request->user(), $v['motivo'] ?? null);
 
         return redirect()->route('portal.pedidos.show', $pedido)->with('sucesso', $pedido->cancelamento_tardio
             ? 'Pedido cancelado (cancelamento tardio). O voluntário e o Gestor da IPSS foram notificados.'

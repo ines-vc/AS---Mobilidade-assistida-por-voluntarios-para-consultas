@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\AreaUtente\Http\Controllers\AreaUtenteController;
+use App\Modules\FrotaParceiros\Http\Controllers\FrotaController;
 use App\Modules\IdentidadeAcesso\Http\Controllers\LoginController;
 use App\Modules\IntegracaoSaude\Http\Controllers\UnidadeSaudeController;
 use App\Modules\Matching\Http\Controllers\MatchingController;
@@ -45,6 +46,11 @@ Route::prefix('portal')->name('portal.')
         Route::middleware('perfil:gestor_ipss')->group(function () {
             Route::get('/matching', [MatchingController::class, 'index'])->name('matching.index');
             Route::post('/matching', [MatchingController::class, 'executar'])->name('matching.executar');
+
+            // UC-06 Frota de parceiros
+            Route::get('/frota', [FrotaController::class, 'index'])->name('frota.index');
+            Route::post('/frota/{viatura}/disponibilidades', [FrotaController::class, 'definirDisponibilidade'])->name('frota.disponibilidades');
+            Route::post('/frota/{viatura}/bloqueios', [FrotaController::class, 'bloquear'])->name('frota.bloqueios');
         });
     });
 

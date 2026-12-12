@@ -4,6 +4,7 @@
 #   docker compose run --rm app php artisan test
 #   docker compose --profile e2e run --rm e2e      -> testes Playwright (ADR-002)
 #   docker compose --profile e2e run --rm e2e npx playwright test --grep "CT-05"
+#   docker compose --profile pg run --rm app-pg                         -> concorrência do matching em PostgreSQL
 services:
   assets:
     image: node:24-alpine
@@ -74,3 +75,31 @@ services:
       app-e2e:
         condition: service_healthy
     command: npx playwright test
+
+  # Experiência de concorrência do matching em PostgreSQL (SCRUM-31; docs/qa/concorrencia-matching.md).
+  pg:
+    profiles: [pg]
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: mobiassiste
+      POSTGRES_USER: mobiassiste
+      POSTGRES_PASSWORD: mobiassiste   # só para testes locais
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "mobiassiste"]
+      interval: 2s
+      retries: 30
+
+  app-pg:
+    profiles: [pg]
+    build: ./docker/php-pg
+    working_dir: /app
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      APP_ENV: concorrencia
+      COMPOSER_HOME: /tmp/composer
+    volumes:
+      - ./:/app
+    depends_on:
+      pg:
+        condition: service_healthy
+    command: php artisan matching:experiencia-concorrencia

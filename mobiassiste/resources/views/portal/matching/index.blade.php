@@ -16,7 +16,7 @@
                         <li data-testid="resultado-{{ $r['pedido_id'] }}">
                             Pedido #{{ $r['pedido_id'] }} ({{ $r['utente'] }}):
                             @if ($r['atribuido'])
-                                <strong class="text-green-800">atribuído a {{ $r['voluntario'] }}</strong> — {{ number_format($r['distancia_km'], 1, ',', '') }} km
+                                <strong class="text-green-800">{{ ($r['tipo_recurso'] ?? null) === 'operador' ? 'reencaminhado para' : 'atribuído a' }} {{ $r['recurso'] }}</strong>@if ($r['distancia_km'] !== null) — {{ number_format($r['distancia_km'], 1, ',', '') }} km @endif
                             @else
                                 <strong class="text-amber-800">não atribuído</strong> — {{ $r['motivo'] }}
                             @endif

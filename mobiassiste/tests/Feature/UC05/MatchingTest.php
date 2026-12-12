@@ -57,7 +57,7 @@ test('CT-05.3 Mobilidade severa não vai em veículo próprio', function () {
         ->and($pedido->refresh()->estado)->toBe(EstadoPedido::PendenteTriagem);
 });
 
-test('UC-05 Voluntário ocupado na janela de 4 horas não recebe segunda missão', function () {
+test('UC-05 Voluntário ocupado na janela reservada não recebe segunda missão', function () {
     $dataHora = now()->toImmutable()->addDays(3)->setTime(10, 0);
     $primeiro = pedido(utente('Benedita Sousa', 'ligeira'), EstadoPedido::PendenteTriagem, $dataHora, '48213');
     $segundo = pedido(utente('Maria Ferreira', 'ligeira'), EstadoPedido::PendenteTriagem, $dataHora->addHours(2), '48214');

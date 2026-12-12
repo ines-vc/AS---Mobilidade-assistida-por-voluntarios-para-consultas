@@ -2,11 +2,12 @@
 
 **Projeto:** MobiAssiste — Mobilidade assistida por voluntários para consultas
 **Grupo:** Dinis Carvalho [125804], Hugo Lopes [119012], Inês Cardoso [125738], Guilherme Costa [125636]
-**Versão:** 2.1 (2026-12-09) — cópia em Markdown da E4b-SRS (`assets/E4-SRS/E4_SRS.pdf`), usada pelo agente (OpenSpec), atualizada na Iteração 5.
+**Versão:** 2.2 (2026-12-09) — cópia em Markdown da E4b-SRS (`assets/E4-SRS/E4_SRS.pdf`), usada pelo agente (OpenSpec), atualizada na Iteração 5.
 
 | Versão | Data | Alteração |
 |---|---|---|
 | 2.0 | 2026-11 | E4b-SRS (PDF): slices e casos de teste do 1.º épico. |
+| 2.2 | 2026-12-09 | **CR-01 completo** (SCRUM-43): hora de recolha calculada automaticamente (BR-07 alterada), consultas recorrentes passam a fazer parte do CR-01 (BR-08), cancelamento de uma série (UC-04 A1); CT-01.1, CT-01.6, CT-01.7, CT-01.8 alterados; CT-01.11, CT-01.12, CT-04.3 novos. |
 | 2.1 | 2026-12-09 | Cópia em Markdown. **CR-01** (hora de recolha; ver `docs/cr/CR-01.md`): BR-07, UC-01, CT-01.1, CT-01.6, CT-01.7, CT-04.2. Melhorias aprovadas pelo grupo e integradas (2026-12-02): consultas recorrentes (BR-08, CT-01.8 a CT-01.10) e área do utente/familiar (UC-15, BR-09, CT-15.1 a CT-15.5). **2.º épico:** UC-05.S2, UC-05.S3, UC-06.S1, UC-06.S2, UC-07.S1 (BR-06 clarificada, BR-10 nova, CT-05.4 a CT-05.9, CT-06.1 a CT-06.3, CT-07.1), em resposta ao feedback MOBI-03. |
 
 > Os requisitos e casos de teste alterados pelo CR-01 estão marcados com **[CR-01]**. Os valores dos casos de teste novos (CT-05.4 a CT-07.1) foram propostos pelo agente e **têm de ser confirmados pelo grupo**.
@@ -108,9 +109,9 @@ O sistema **exclui**: e) serviços de emergência médica (INEM/112); f) gestão
 | **Objetivo** | Agendar transporte acompanhado "porta-a-porta" para consulta ou exame, indicando as necessidades de mobilidade. |
 | **Pré-condições** | O ator está autenticado e o perfil do utente está registado. |
 | **Pós-condições** | O pedido fica "Pendente de Triagem" e disponível para o matching. |
-| **Fluxo básico** | 1. O ator seleciona "Solicitar Transporte". 2. O sistema apresenta o formulário. 3. O ator insere a data, hora, unidade de saúde e nº da consulta, **indica a hora de recolha do utente [CR-01]**, confirma o ponto de recolha e as condicionantes, e indica se a consulta é recorrente. 4. O sistema valida as restrições (BR-01, BR-03, **BR-07 [CR-01]**) e apresenta o resumo. 5. O ator confirma. 6. O sistema regista o pedido em "Pendente de Triagem" e confirma ao ator. |
+| **Fluxo básico** | 1. O ator seleciona "Solicitar Transporte". 2. O sistema apresenta o formulário. 3. O ator insere a data, hora, unidade de saúde e nº da consulta, confirma o ponto de recolha (por omissão, a morada do utente) e as condicionantes, e indica se a consulta é recorrente. **O sistema calcula a hora de recolha; o ator pode antecipá-la [CR-01].** 4. O sistema valida as restrições (BR-01, BR-03, **BR-07 [CR-01]**) e apresenta o resumo. 5. O ator confirma. 6. O sistema regista o pedido em "Pendente de Triagem" e confirma ao ator. |
 | **Fluxos alternativos** | A1 Canal assistido: o operador da IPSS introduz os dados em nome do utente (passo 3). A2 Consulta recorrente: periodicidade e data-limite; um pedido por ocorrência (BR-08). |
-| **Fluxos de exceção** | E1 Antecedência < 24 h: estado "Sob Validação da IPSS" e alerta de validação urgente. E2 **[CR-01]** Hora de recolha não anterior à consulta: o pedido não é registado. |
+| **Fluxos de exceção** | E1 Antecedência < 24 h: estado "Sob Validação da IPSS" e alerta de validação urgente. E2 **[CR-01]** Hora de recolha indicada depois da calculada: o pedido não é registado. E3 **[CR-01]** Morada sem localização: a hora de recolha é indicada à mão e o pedido fica "Sob Validação da IPSS". |
 | **Business Rules** | BR-01, BR-03, BR-07 [CR-01], BR-08 |
 | **RNF** | RNF-02 |
 
@@ -143,7 +144,7 @@ Sem alterações (webhook autenticado, correlação pelo nº da consulta, notifi
 
 - **UC-02** — FB: acede ao perfil; atualiza grau e condicionantes; o sistema valida e guarda. A1 Cancelar alteração; E1 Campos obrigatórios em falta.
 - **UC-03** — FB: "Histórico e Pedidos"; lista; detalhe (recurso, horário, estado). A1 Filtrar por estado; E1 Sem pedidos.
-- **UC-04** — FB: acede ao pedido; "Cancelar" com motivo; o sistema notifica o voluntário/frota e muda para "Cancelado". E1 Cancelamento a menos de 2 h **da hora de recolha [CR-01]** ("cancelamento tardio").
+- **UC-04** — FB: acede ao pedido; "Cancelar" com motivo; o sistema notifica o voluntário/frota e muda para "Cancelado". A1 **[CR-01]** Pedido de uma série: cancela só esta ocorrência ou esta e as seguintes. E1 Cancelamento a menos de 2 h **da hora de recolha [CR-01]** ("cancelamento tardio").
 
 #### 3.4.6 UC-06 Gerir Disponibilidade da Frota de Parceiros
 
@@ -188,8 +189,8 @@ Os restantes UC (UC-09, UC-10, UC-12, UC-13, UC-14) mantêm a especificação em
 | UC-01.S1 | UC-01 | FB | O requerente agenda um transporte com pelo menos 24 h de antecedência | Implementado | #1 |
 | UC-01.S2 | UC-01 | FB + A1 | Pedido por telefone (canal assistido) | Implementado | #1 |
 | UC-01.S3 | UC-01 | FB + E1 | Pedidos com menos de 24 h vão para validação | Implementado | #1 |
-| UC-01.S4 | UC-01 | FB + E2 [CR-01] | O voluntário sabe a que horas recolher o utente | Implementado (CR-01) | #1 |
-| UC-01.S5 | UC-01 | FB + A2 | Uma consulta recorrente é pedida uma só vez | Implementado | #1 |
+| UC-01.S4 | UC-01 | FB + E2 + E3 [CR-01] | A hora de recolha é calculada para chegar antes da consulta | Implementado (CR-01) | #1 |
+| UC-01.S5 | UC-01 | FB + A2 [CR-01] | Uma consulta recorrente é pedida uma só vez | Implementado (CR-01) | #1 |
 | UC-02.S1 / S2 | UC-02 | FB; A1 + E1 | Perfil de mobilidade registado e protegido | Implementado | #1 |
 | UC-03.S1 / S2 | UC-03 | FB; A1 + E1 | Histórico, filtro e mensagem de vazio | Implementado | #1 |
 | UC-04.S1 / S2 | UC-04 | FB; E1 | Cancelamento e cancelamento tardio | Implementado | #1 |
@@ -210,16 +211,18 @@ Restantes slices dos épicos #3 e #4: como no PDF (Delimitado).
 
 | ID | Slice | DADO | QUANDO | ENTÃO | BR/RNF |
 |---|---|---|---|---|---|
-| CT-01.1 **[CR-01]** | UC-01.S1 | Técnico autenticado; a Benedita Sousa tem perfil e consulta no Hospital de Aveiro daqui a 5 dias às 10:30, nº 48213 | Preenche data, hora, **recolha 09:45**, unidade, nº e ponto de recolha e confirma o resumo | O pedido fica "Pendente de Triagem" e o técnico recebe a confirmação | BR-03, BR-07 |
+| CT-01.1 **[CR-01]** | UC-01.S1 | Técnico autenticado; a Benedita Sousa tem perfil e consulta no Hospital de Aveiro daqui a 5 dias às 10:30, nº 48213 | Preenche data, hora, unidade, nº e ponto de recolha e confirma o resumo | O pedido fica "Pendente de Triagem", **com a recolha calculada às 10:10**, e o técnico recebe a confirmação | BR-03, BR-07 |
 | CT-01.2 | UC-01.S1 | Formulário preenchido com dados válidos | Confirma | Confirmação em menos de 2 s | RNF-02 |
 | CT-01.3 | UC-01.S2 | A Benedita liga para a IPSS; operador autenticado | Regista o pedido em nome dela | "Pendente de Triagem", canal "assistido" e operador identificados | BR-03 |
 | CT-01.4 | UC-01.S3 | Consulta daqui a 10 horas | Submete | "Sob Validação da IPSS" e alerta de validação urgente | BR-01 |
 | CT-01.5 | UC-01.S3 | Consulta daqui a 25 horas | Submete | "Pendente de Triagem", sem validação manual | BR-01 |
-| CT-01.6 **[CR-01]** | UC-01.S4 | Consulta daqui a 5 dias às 10:30 | Indica recolha às 09:45 e confirma | Pedido com recolha 09:45, visível no resumo e no detalhe | BR-07 |
-| CT-01.7 **[CR-01]** | UC-01.S4 | Consulta às 10:30 | Indica recolha às 11:00 | Não regista; indica que a recolha tem de ser anterior à consulta | BR-07 |
-| CT-01.8 | UC-01.S5 | Primeira consulta 04/01/2027 às 10:30 | "Recorrente, semanal, até 25/01/2027" | 4 pedidos (04, 11, 18, 25/01) "Pendente de Triagem" | BR-08 |
+| CT-01.6 **[CR-01]** | UC-01.S4 | Consulta daqui a 5 dias às 10:30 (recolha calculada às 10:10) | Antecipa a recolha para as 09:45 e confirma | Pedido com recolha 09:45, indicada como antecipada, no resumo e no detalhe | BR-07 |
+| CT-01.7 **[CR-01]** | UC-01.S4 | Consulta às 10:30 (recolha calculada às 10:10) | Indica recolha às 11:00 | Não regista; indica que a recolha não pode ser depois das 10:10 | BR-07 |
+| CT-01.8 **[CR-01]** | UC-01.S5 | Primeira consulta 04/01/2027 às 10:30 | "Recorrente, semanal, até 25/01/2027" | 4 pedidos (04, 11, 18, 25/01) "Pendente de Triagem", **cada um com a recolha calculada às 10:10** | BR-07, BR-08 |
 | CT-01.9 | UC-01.S5 | Primeira consulta 15/01/2027 | "Recorrente, mensal, até 15/06/2027" | 6 pedidos, dia 15 de janeiro a junho | BR-08 |
 | CT-01.10 | UC-01.S5 | Primeira consulta 04/01/2027 | "Recorrente, quinzenal, até 28/12/2026" | Não regista; data-limite tem de ser posterior | BR-08 |
+| CT-01.11 **[CR-01]** | UC-01.S4 | A Benedita mora a 0,7 km do Hospital de Aveiro; consulta às 10:30 | O técnico submete sem indicar a recolha | Recolha calculada às 10:10 (5 min de viagem + 15 min de margem), indicada como calculada | BR-07 |
+| CT-01.12 **[CR-01]** | UC-01.S4 | A morada do Albano Rocha não tem localização; consulta às 10:30 daqui a 5 dias | O técnico indica a recolha às 09:45 | "Sob Validação da IPSS", motivo "Recolha sem cálculo automático (morada sem localização)", recolha 09:45 | BR-07 |
 | CT-02.1 | UC-02.S1 | Gervásio Silva com mobilidade "moderada" | Altera para "severa – cadeira de rodas não dobrável, requer rampa" e guarda | Perfil guardado, visível na consulta seguinte | BR-02 |
 | CT-02.2 | UC-02.S2 | Grau alterado, não guardado | "Cancelar" | Dados anteriores mantidos | — |
 | CT-02.3 | UC-02.S2 | Edição de um perfil | Apaga a morada de recolha e guarda | Não guarda e indica o campo em falta | — |
@@ -227,6 +230,7 @@ Restantes slices dos épicos #3 e #4: como no PDF (Delimitado).
 | CT-03.2 | UC-03.S2 | Os mesmos 5 pedidos | Filtra "Concluído" | 3 pedidos | — |
 | CT-03.3 | UC-03.S2 | Utente sem pedidos | Abre o histórico | "Não existem pedidos registados" | — |
 | CT-04.1 | UC-04.S1 | Pedido "Atribuído", viagem daqui a 2 dias | Cancela com motivo "consulta desmarcada" | "Cancelado"; voluntário notificado e disponível nesse horário | — |
+| CT-04.3 **[CR-01]** | UC-04.S1 | Série semanal com consultas a 04, 11, 18 e 25/01/2027 | O técnico cancela a de 11/01 com "esta e as seguintes" | 11, 18 e 25/01 "Canceladas"; 04/01 mantém-se "Pendente de Triagem" | BR-08 |
 | CT-04.2 **[CR-01]** | UC-04.S2 | Pedido "Atribuído" com **recolha daqui a 1 hora (consulta daqui a 2 horas)** | Tenta cancelar | "Cancelado" e "cancelamento tardio"; voluntário e Gestor notificados | BR-07 |
 | CT-05.1 | UC-05.S1 | Utente com mobilidade ligeira; voluntários com veículo próprio a 3 km e 12 km | Matching | Atribuído ao de 3 km, notificado; "Atribuído" | BR-02, BR-10 |
 | CT-05.2 | UC-05.S1 | 100 pedidos "Pendente de Triagem" | Matching | Cada atribuição < 5 s | RNF-01 |
@@ -263,10 +267,10 @@ Restantes slices dos épicos #3 e #4: como no PDF (Delimitado).
 
 | UC | Slices | Casos de teste | Capability | Testes |
 |---|---|---|---|---|
-| UC-01 | S1–S5 | CT-01.1–CT-01.10 | `transporte-assistido` | `tests/Feature/UC01`, `e2e/uc01.spec.ts`, `e2e/cr01.spec.ts` |
+| UC-01 | S1–S5 | CT-01.1–CT-01.12 | `transporte-assistido` | `tests/Feature/UC01`, `e2e/uc01.spec.ts`, `e2e/cr01.spec.ts` |
 | UC-02 | S1–S2 | CT-02.1–CT-02.3 | `perfil-utente` | `tests/Feature/UC02`, `e2e/uc02.spec.ts` |
 | UC-03 | S1–S2 | CT-03.1–CT-03.3 | `transporte-assistido` | `tests/Feature/UC03`, `e2e/uc03.spec.ts` |
-| UC-04 | S1–S2 | CT-04.1–CT-04.2 | `transporte-assistido` | `tests/Feature/UC04`, `e2e/uc04.spec.ts`, `e2e/cr01.spec.ts` |
+| UC-04 | S1–S2 | CT-04.1–CT-04.3 | `transporte-assistido` | `tests/Feature/UC04`, `e2e/uc04.spec.ts`, `e2e/cr01.spec.ts` |
 | UC-05 | S1–S3 | CT-05.1–CT-05.9 | `transporte-assistido` | `tests/Feature/UC05`, `e2e/uc05.spec.ts`, `e2e/api/uc05.api.spec.ts` |
 | UC-06 | S1–S2 | CT-06.1–CT-06.3 | `frota-parceiros` | `tests/Feature/UC06`, `e2e/uc06.spec.ts` |
 | UC-07 | S1 | CT-07.1 | `operador-recurso` | `tests/Feature/UC07`, `e2e/uc07.spec.ts` |
@@ -286,8 +290,8 @@ Restantes slices dos épicos #3 e #4: como no PDF (Delimitado).
 | BR-04 | Banco de Tempo: cada missão concluída credita o tempo de serviço (do check-in de recolha à conclusão), arredondado por excesso a blocos de 15 min. | UC-08, UC-09 |
 | BR-05 | Tempo de espera retido: no máximo 15 min após o alerta B2B. | UC-11, UC-12 |
 | BR-06 | Operador de recurso: se não houver voluntário nem frota social compatível e faltarem menos de 2 h para a recolha, o sistema aciona um Táxi/TVDE parceiro. Não se aplica a utentes com mobilidade severa (o táxi não é viatura adaptada — BR-02): o pedido fica pendente e o gestor é alertado. *(clarificação, 2026-12-09)* | UC-05, UC-07 |
-| BR-07 **[CR-01]** | Hora de recolha: obrigatória, anterior à hora da consulta no mesmo dia; é a hora da viagem para efeitos de cancelamento tardio. | UC-01, UC-04, UC-08 |
-| BR-08 | Consultas recorrentes: semanal, quinzenal ou mensal (último dia do mês quando o dia não existe); data-limite incluída, ≥ primeira consulta e ≤ 12 meses depois; cada ocorrência é um pedido independente. | UC-01 |
+| BR-07 **[CR-01]** | Hora de recolha: calculada automaticamente = hora da consulta − 15 min − tempo de viagem (distância da morada do utente à unidade de saúde, a 30 km/h, arredondado por excesso a 5 min). O requerente só a pode antecipar. Sem localização da morada, é indicada à mão e o pedido fica "Sob Validação da IPSS". É a hora da viagem para efeitos de cancelamento tardio. | UC-01, UC-04, UC-08 |
+| BR-08 **[CR-01]** | Consultas recorrentes: semanal, quinzenal ou mensal (último dia do mês quando o dia não existe); data-limite incluída, igual ou posterior à primeira consulta e no máximo 12 meses depois; nenhuma data é excluída automaticamente (a série reproduz o calendário da unidade de saúde); cada ocorrência é um pedido independente, com a sua recolha calculada e o seu estado (BR-01); cancela-se uma ocorrência ou esta e as seguintes. | UC-01, UC-04 |
 | BR-09 | Acesso do utente e do familiar: o utente só acede aos seus dados; o familiar só aos utentes associados pela IPSS. | UC-15, UC-01 a UC-04 |
 | BR-10 **(nova, MOBI-03)** | Seleção de recurso: (1) **exclusão** — não autorizados, sem disponibilidade, incompatíveis com a mobilidade (BR-02), viaturas em manutenção ou com outra missão ativa cuja janela se sobreponha; (2) **ordenação** — menor distância ao ponto de recolha (serviço de mapas); (3) **desempate** — menos missões concluídas nos últimos 30 dias, depois o identificador mais baixo. **Janela reservada** por missão: da hora de recolha até à hora da consulta + 2 h (consulta e regresso). | UC-05 |
 

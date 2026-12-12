@@ -3,12 +3,14 @@
 namespace App\Modules\Missoes\Services;
 
 use App\Modules\BancoTempo\Services\BancoTempoService;
+use App\Modules\FrotaParceiros\Models\ViaturaAdaptada;
 use App\Modules\Missoes\EstadoMissao;
 use App\Modules\Missoes\Models\Missao;
 use App\Modules\Missoes\Models\Voluntario;
 use App\Modules\Notificacoes\Services\NotificacaoService;
 use App\Modules\Pedidos\EstadoPedido;
 use App\Modules\Pedidos\Models\PedidoTransporte;
+use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use DomainException;
 use Illuminate\Support\Collection;
@@ -17,8 +19,11 @@ use Illuminate\Support\Facades\DB;
 /** UC-08 Realizar Missão de Transporte: máquina de estados e carimbos temporais. */
 class MissaoService
 {
-    /** Janela (horas) em torno da consulta em que um voluntário fica ocupado por uma missão ativa. */
-    public const JANELA_OCUPACAO_HORAS = 4;
+    /** BR-10: a janela reservada vai da hora de recolha até à consulta + 2 h (consulta e regresso). */
+    public const CONSULTA_E_REGRESSO_HORAS = 2;
+
+    /** Antecedência da recolha usada quando o pedido não tem hora de recolha (anterior ao CR-01). */
+    public const RECOLHA_POR_OMISSAO_MINUTOS = 45;
 
     /** etapa => [estado de origem, estado de destino, coluna do carimbo] */
     private const TRANSICOES = [
@@ -34,11 +39,12 @@ class MissaoService
         private readonly BancoTempoService $bancoTempo,
     ) {}
 
-    public function criarAtribuida(PedidoTransporte $pedido, Voluntario $voluntario, float $distanciaKm): Missao
+    public function criarAtribuida(PedidoTransporte $pedido, Voluntario|ViaturaAdaptada $recurso, float $distanciaKm): Missao
     {
         return Missao::create([
             'pedido_id' => $pedido->id,
-            'voluntario_id' => $voluntario->id,
+            'voluntario_id' => $recurso instanceof Voluntario ? $recurso->id : null,
+            'viatura_id' => $recurso instanceof ViaturaAdaptada ? $recurso->id : null,
             'estado' => EstadoMissao::Atribuida,
             'distancia_km' => round($distanciaKm, 2),
             'atribuida_em' => now(),
@@ -109,22 +115,55 @@ class MissaoService
             ->values();
     }
 
-    /** O voluntário tem uma missão ativa perto deste horário? (disponibilidade, UC-04 e UC-05) */
-    public function ocupadoNoHorario(Voluntario $voluntario, DateTimeInterface $dataHora): bool
+    /**
+     * BR-10: janela reservada por uma missão do pedido — da recolha até à consulta + 2 h.
+     *
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable}
+     */
+    public static function janela(PedidoTransporte $pedido): array
     {
-        $inicio = \Carbon\CarbonImmutable::instance($dataHora)->subHours(self::JANELA_OCUPACAO_HORAS);
-        $fim = \Carbon\CarbonImmutable::instance($dataHora)->addHours(self::JANELA_OCUPACAO_HORAS);
+        return [
+            $pedido->data_hora_recolha ?? $pedido->data_hora_consulta->subMinutes(self::RECOLHA_POR_OMISSAO_MINUTOS),
+            $pedido->data_hora_consulta->addHours(self::CONSULTA_E_REGRESSO_HORAS),
+        ];
+    }
 
-        return Missao::where('voluntario_id', $voluntario->id)
+    /** O recurso tem uma missão ativa cuja janela se sobrepõe a [início, fim]? (BR-10) */
+    public function ocupadoNaJanela(Voluntario|ViaturaAdaptada $recurso, CarbonImmutable $inicio, CarbonImmutable $fim): bool
+    {
+        return Missao::with('pedido')
+            ->where($recurso instanceof Voluntario ? 'voluntario_id' : 'viatura_id', $recurso->id)
             ->whereIn('estado', EstadoMissao::ativos())
-            ->whereHas('pedido', fn ($q) => $q->whereBetween('data_hora_consulta', [$inicio, $fim]))
-            ->exists();
+            ->get()
+            ->contains(function (Missao $m) use ($inicio, $fim) {
+                [$ini, $f] = self::janela($m->pedido);
+
+                return $ini->lt($fim) && $f->gt($inicio);
+            });
+    }
+
+    /** O voluntário está ocupado para uma consulta a esta hora? (janela de um pedido sem hora de recolha) */
+    public function ocupadoNoHorario(Voluntario $voluntario, DateTimeInterface $consulta): bool
+    {
+        $consulta = CarbonImmutable::instance($consulta);
+
+        return $this->ocupadoNaJanela($voluntario,
+            $consulta->subMinutes(self::RECOLHA_POR_OMISSAO_MINUTOS), $consulta->addHours(self::CONSULTA_E_REGRESSO_HORAS));
+    }
+
+    /** BR-10 (desempate): missões concluídas pelo recurso nos últimos 30 dias. */
+    public function concluidasUltimos30Dias(Voluntario|ViaturaAdaptada $recurso): int
+    {
+        return Missao::where($recurso instanceof Voluntario ? 'voluntario_id' : 'viatura_id', $recurso->id)
+            ->where('estado', EstadoMissao::Concluida)
+            ->where('concluida_em', '>=', now()->subDays(30))
+            ->count();
     }
 
     /** UC-04: cancela a missão ativa do pedido e avisa o voluntário. */
     public function cancelarPorPedido(PedidoTransporte $pedido, bool $tardio): ?Missao
     {
-        $missao = Missao::with('voluntario.user')
+        $missao = Missao::with('voluntario.user', 'viatura')
             ->where('pedido_id', $pedido->id)
             ->whereIn('estado', EstadoMissao::ativos())
             ->first();
@@ -135,7 +174,12 @@ class MissaoService
 
         $missao->update(['estado' => EstadoMissao::Cancelada, 'cancelada_em' => now()]);
 
-        if ($missao->voluntario->user) {
+        if ($missao->viatura) { // UC-05.S2: a viatura do parceiro fica livre; o gestor é avisado
+            $this->notificacoes->notificarGestores('viatura_libertada', 'Viatura libertada',
+                "A viatura {$missao->viatura->matricula} ficou livre: o pedido #{$pedido->id} foi cancelado.", ['missao_id' => $missao->id]);
+        }
+
+        if ($missao->voluntario?->user) {
             $this->notificacoes->notificar(
                 $missao->voluntario->user,
                 $tardio ? 'missao_cancelada_tardia' : 'missao_cancelada',
@@ -165,7 +209,7 @@ class MissaoService
     {
         $missao->update(['fim_consulta_em' => $ocorridoEm, 'alerta_regresso_em' => now()]);
 
-        if ($missao->voluntario->user) {
+        if ($missao->voluntario?->user) {
             $this->notificacoes->notificar(
                 $missao->voluntario->user,
                 'fim_consulta',

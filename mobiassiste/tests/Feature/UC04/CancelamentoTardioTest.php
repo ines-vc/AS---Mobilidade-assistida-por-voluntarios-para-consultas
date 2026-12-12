@@ -5,12 +5,13 @@ use App\Modules\Missoes\EstadoMissao;
 use App\Modules\Notificacoes\Models\Notificacao;
 use App\Modules\Pedidos\EstadoPedido;
 
-/* UC-04.S2 Cancelamento tardio (E1) — change uc-04-s2-cancelamento-tardio */
+/* UC-04.S2 Cancelamento tardio (E1) — change uc-04-s2-cancelamento-tardio; alterado pelo CR-01 (BR-07) */
 
 test('CT-04.2 Cancelamento a 1 hora da viagem é tardio', function () {
     $gestor = utilizador(Perfil::GestorIpss);
     $carlos = voluntario('Carlos Mendes', 3);
-    $pedido = pedido(utente(), EstadoPedido::Atribuido, now()->toImmutable()->addHour());
+    // CR-01: a viagem é a recolha (daqui a 1 h); a consulta é daqui a 2 h e, sozinha, não tornaria o cancelamento tardio
+    $pedido = pedido(utente(), EstadoPedido::Atribuido, now()->toImmutable()->addHours(2), '48213', now()->toImmutable()->addHour());
     missao($pedido, $carlos, EstadoMissao::Aceite);
 
     $this->actingAs(utilizador(Perfil::TecnicoSocial))
