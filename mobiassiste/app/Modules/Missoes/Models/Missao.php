@@ -2,6 +2,7 @@
 
 namespace App\Modules\Missoes\Models;
 
+use App\Modules\FrotaParceiros\Models\ViaturaAdaptada;
 use App\Modules\Missoes\EstadoMissao;
 use App\Modules\Pedidos\Models\PedidoTransporte;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,7 @@ class Missao extends Model
     protected $table = 'missoes';
 
     protected $fillable = [
-        'pedido_id', 'voluntario_id', 'estado', 'distancia_km', 'atribuida_em', 'aceite_em', 'recolha_em',
+        'pedido_id', 'voluntario_id', 'viatura_id', 'estado', 'distancia_km', 'atribuida_em', 'aceite_em', 'recolha_em',
         'chegada_em', 'fim_consulta_em', 'alerta_regresso_em', 'regresso_em', 'concluida_em', 'cancelada_em',
     ];
 
@@ -41,5 +42,17 @@ class Missao extends Model
     public function voluntario(): BelongsTo
     {
         return $this->belongsTo(Voluntario::class);
+    }
+
+    /** Viatura adaptada de parceiro (UC-05.S2), em alternativa ao voluntário. */
+    public function viatura(): BelongsTo
+    {
+        return $this->belongsTo(ViaturaAdaptada::class, 'viatura_id');
+    }
+
+    /** Nome do recurso que faz a missão: voluntário ou viatura adaptada. */
+    public function recursoNome(): string
+    {
+        return $this->voluntario?->nome ?? $this->viatura?->nome() ?? '—';
     }
 }

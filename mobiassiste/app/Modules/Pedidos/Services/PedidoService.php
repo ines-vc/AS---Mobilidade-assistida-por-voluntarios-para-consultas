@@ -207,7 +207,7 @@ class PedidoService
     /** UC-03: histórico do utente, opcionalmente filtrado por estado (A1). */
     public function historico(Utente $utente, ?EstadoPedido $estado = null): Collection
     {
-        return PedidoTransporte::with('missao.voluntario', 'unidadeSaude')
+        return PedidoTransporte::with('missao.voluntario', 'missao.viatura', 'unidadeSaude')
             ->where('utente_id', $utente->id)
             ->when($estado, fn ($q) => $q->where('estado', $estado))
             ->orderByDesc('data_hora_consulta')

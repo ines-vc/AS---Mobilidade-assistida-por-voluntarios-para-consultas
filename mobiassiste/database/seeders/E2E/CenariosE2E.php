@@ -53,6 +53,7 @@ class CenariosE2E
     protected function matchingSeveraSemAdaptada(): array
     {
         Utente::where('nome', 'Gervásio Silva')->first()->update(['grau_mobilidade' => 'severa', 'condicionantes' => 'cadeira de rodas não dobrável, requer rampa']);
+        \App\Modules\FrotaParceiros\Models\ViaturaAdaptada::query()->update(['ativa' => false]); // sem frota adaptada
         $pedido = $this->pedido('Gervásio Silva', EstadoPedido::PendenteTriagem, now()->toImmutable()->addDays(3)->setTime(10, 30));
 
         return ['pedido_id' => $pedido->id];
@@ -128,6 +129,63 @@ class CenariosE2E
         return ['viatura_id' => $carrinha->id];
     }
 
+    /** CT-05.4: Gervásio (severa); carro comum do Carlos a 1 km; carrinha adaptada AA-11-22 a 8 km, disponível. */
+    protected function matchingSeveraComAdaptada(): array
+    {
+        Utente::where('nome', 'Gervásio Silva')->first()->update(['grau_mobilidade' => 'severa', 'condicionantes' => 'cadeira de rodas não dobrável, requer rampa']);
+        $carlos = $this->carlos();
+        $carlos->update(['latitude' => \Database\Seeders\DemoSeeder::RECOLHA[0] + 1 / \Database\Seeders\DemoSeeder::KM_POR_GRAU_LAT]);
+        $consulta = now()->toImmutable()->addDays(3)->setTime(10, 30);
+        $pedido = $this->pedido('Gervásio Silva', EstadoPedido::PendenteTriagem, $consulta);
+        $this->disponibilizarCarrinha($consulta);
+
+        return ['pedido_id' => $pedido->id];
+    }
+
+    /** CT-05.5: dois pedidos de utentes com mobilidade severa às 10:30 e 11:00 do mesmo dia; uma só carrinha. */
+    protected function doisPedidosSeverosUmaCarrinha(): array
+    {
+        $severa = ['grau_mobilidade' => 'severa', 'condicionantes' => 'cadeira de rodas não dobrável, requer rampa'];
+        Utente::where('nome', 'Gervásio Silva')->first()->update($severa);
+        $albertina = Utente::create(['nome' => 'Albertina Costa', 'ipss_id' => Utente::where('nome', 'Gervásio Silva')->value('ipss_id'),
+            'morada_recolha' => 'Rua do Sol, 3, Aveiro', 'latitude' => \Database\Seeders\DemoSeeder::RECOLHA[0], 'longitude' => \Database\Seeders\DemoSeeder::RECOLHA[1], ...$severa]);
+        $dia = now()->toImmutable()->addDays(3);
+        $p1 = $this->pedido('Gervásio Silva', EstadoPedido::PendenteTriagem, $dia->setTime(10, 30), '1');
+        $p2 = $this->pedido('Albertina Costa', EstadoPedido::PendenteTriagem, $dia->setTime(11, 0), '2');
+        $this->disponibilizarCarrinha($dia);
+
+        return ['primeiro' => $p1->id, 'segundo' => $p2->id];
+    }
+
+    /** CT-05.6: Carlos e Sofia a 3 km; o Carlos com 4 missões concluídas nos últimos 30 dias, a Sofia com 1. */
+    protected function desempateMissoes(): array
+    {
+        PedidoTransporte::where('estado', EstadoPedido::PendenteTriagem)->delete();
+        $sofia = Voluntario::create(['nome' => 'Sofia Martins', 'tipo_veiculo' => 'proprio',
+            'latitude' => $this->carlos()->latitude, 'longitude' => $this->carlos()->longitude]);
+        foreach ([[$this->carlos(), 4], [$sofia, 1]] as [$v, $n]) {
+            for ($i = 1; $i <= $n; $i++) {
+                $m = $this->missao(EstadoMissao::Concluida, now()->toImmutable()->subDays(5 + $i), [], "8{$v->id}{$i}");
+                $m->update(['voluntario_id' => $v->id, 'concluida_em' => now()->subDays(5 + $i)]);
+                $m->pedido->update(['estado' => EstadoPedido::Concluido]);
+            }
+        }
+        $pedido = $this->pedido('Benedita Sousa', EstadoPedido::PendenteTriagem, now()->toImmutable()->addDays(3)->setTime(10, 30));
+
+        return ['pedido_id' => $pedido->id, 'token_gestor' => $this->token('gestor@mobiassiste.pt')];
+    }
+
+    /** CT-05.7: o Carlos tem missão com recolha 09:45 e consulta 10:30 (reservado até 12:30); novo pedido com recolha 12:00. */
+    protected function janelaReservada(): array
+    {
+        PedidoTransporte::where('estado', EstadoPedido::PendenteTriagem)->delete();
+        $dia = now()->toImmutable()->addDays(3);
+        $this->missao(EstadoMissao::Aceite, $dia->setTime(10, 30)->shiftTimezone(config('mobiassiste.fuso_local'))->utc());
+        $pedido = $this->pedido('Benedita Sousa', EstadoPedido::PendenteTriagem, $dia->setTime(12, 45), '2');
+
+        return ['pedido_id' => $pedido->id, 'token_gestor' => $this->token('gestor@mobiassiste.pt')];
+    }
+
     /** CT-15.5: a Benedita tem 2 pedidos e o Gervásio tem 1. */
     protected function utenteDoisPedidos(): array
     {
@@ -139,6 +197,14 @@ class CenariosE2E
     }
 
     // ------------------------------------------------------------------ apoio
+
+    /** Disponibilidade da carrinha AA-11-22 das 08:00 às 18:00 do dia (hora local). */
+    protected function disponibilizarCarrinha(CarbonImmutable $diaLocal): void
+    {
+        $carrinha = \App\Modules\FrotaParceiros\Models\ViaturaAdaptada::where('matricula', 'AA-11-22')->firstOrFail();
+        app(\App\Modules\FrotaParceiros\Services\FrotaService::class)
+            ->definirDisponibilidade($carrinha, ['data' => $diaLocal->format('Y-m-d'), 'hora_inicio' => '08:00', 'hora_fim' => '18:00']);
+    }
 
     protected function hospital(): UnidadeSaude
     {

@@ -14,7 +14,7 @@
         <div><dt class="text-slate-600">Estado</dt><dd class="text-2xl font-bold" data-testid="estado-pedido">{{ $pedido->estado->value }}</dd></div>
         <div><dt class="text-slate-600">Consulta</dt><dd class="font-semibold">{{ $pedido->dataHoraLocal() }} · {{ $pedido->unidadeSaude->nome }}</dd></div>
         <div><dt class="text-slate-600">Hora de recolha</dt><dd class="font-semibold" data-testid="hora-recolha-pedido">{{ $pedido->horaRecolhaLocal() ?? '—' }}</dd></div>
-        <div><dt class="text-slate-600">Voluntário</dt><dd class="font-semibold" data-testid="voluntario-pedido">{{ $pedido->missao && $pedido->missao->estado !== \App\Modules\Missoes\EstadoMissao::Cancelada ? $pedido->missao->voluntario->nome : 'Ainda não atribuído' }}</dd></div>
+        <div><dt class="text-slate-600">Voluntário</dt><dd class="font-semibold" data-testid="voluntario-pedido">{{ $pedido->missao && $pedido->missao->estado !== \App\Modules\Missoes\EstadoMissao::Cancelada ? $pedido->missao->recursoNome() : 'Ainda não atribuído' }}</dd></div>
         @if ($pedido->serie_id)
             <div><dt class="text-slate-600">Consulta recorrente</dt><dd class="font-semibold">{{ $pedido->rotuloPeriodicidade() }} até {{ $pedido->serie_fim->format('d/m/Y') }}</dd></div>
         @endif

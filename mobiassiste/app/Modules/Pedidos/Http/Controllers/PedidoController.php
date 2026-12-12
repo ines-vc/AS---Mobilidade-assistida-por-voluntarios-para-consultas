@@ -64,7 +64,7 @@ class PedidoController extends Controller
     {
         abort_unless($this->perfis->podeVer($request->user(), $pedido->utente), 403);
 
-        return view('portal.pedidos.show', ['pedido' => $pedido->load('utente', 'unidadeSaude', 'autor', 'missao.voluntario')]);
+        return view('portal.pedidos.show', ['pedido' => $pedido->load('utente', 'unidadeSaude', 'autor', 'missao.voluntario', 'missao.viatura')]);
     }
 
     /** UC-03 Histórico e Pedidos (A1 filtro por estado) */
