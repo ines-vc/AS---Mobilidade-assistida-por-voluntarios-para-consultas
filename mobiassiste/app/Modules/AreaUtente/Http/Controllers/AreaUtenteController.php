@@ -84,7 +84,7 @@ class AreaUtenteController extends Controller
     {
         $this->autorizarPedido($request, $utente, $pedido);
 
-        return view('utente.pedido', ['utente' => $utente, 'pedido' => $pedido->load('unidadeSaude', 'missao.voluntario', 'missao.viatura', 'autor')]);
+        return view('utente.pedido', ['utente' => $utente, 'pedido' => $pedido->load('unidadeSaude', 'missao.voluntario', 'missao.viatura', 'servicoRecurso', 'autor')]);
     }
 
     /** UC-04 */

@@ -4,7 +4,9 @@ namespace App\Modules\Pedidos\Models;
 
 use App\Models\User;
 use App\Modules\IntegracaoSaude\Models\UnidadeSaude;
+use App\Modules\Missoes\EstadoMissao;
 use App\Modules\Missoes\Models\Missao;
+use App\Modules\OperadoresRecurso\Models\ServicoRecurso;
 use App\Modules\Pedidos\EstadoPedido;
 use App\Modules\Perfis\Models\Utente;
 use Illuminate\Database\Eloquent\Model;
@@ -56,6 +58,25 @@ class PedidoTransporte extends Model
     public function missao(): HasOne
     {
         return $this->hasOne(Missao::class, 'pedido_id')->latestOfMany();
+    }
+
+    /** Serviço de operador de recurso (UC-07), se o pedido foi reencaminhado. */
+    public function servicoRecurso(): HasOne
+    {
+        return $this->hasOne(ServicoRecurso::class, 'pedido_id')->latestOfMany();
+    }
+
+    /** Quem faz o transporte: voluntário, viatura adaptada ou operador de recurso; "—" se ninguém. */
+    public function recursoAtribuido(): string
+    {
+        if ($this->missao && $this->missao->estado !== EstadoMissao::Cancelada) {
+            return $this->missao->recursoNome();
+        }
+        if ($this->servicoRecurso && $this->servicoRecurso->estado === ServicoRecurso::ACEITE) {
+            return $this->servicoRecurso->descricao();
+        }
+
+        return '—';
     }
 
     public function dataHoraLocal(): string

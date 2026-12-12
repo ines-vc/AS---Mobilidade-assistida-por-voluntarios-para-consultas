@@ -186,6 +186,34 @@ class CenariosE2E
         return ['pedido_id' => $pedido->id, 'token_gestor' => $this->token('gestor@mobiassiste.pt')];
     }
 
+    /** CT-05.8 / CT-07.1: nenhum voluntário disponível; pedido da Benedita (ligeira) com recolha daqui a 1h30. */
+    protected function semVoluntariosRecolha1h30(): array
+    {
+        return $this->semVoluntarios(now()->toImmutable()->addMinutes(90));
+    }
+
+    /** CT-05.9: igual, mas com a recolha daqui a 2 dias. */
+    protected function semVoluntariosRecolha2Dias(): array
+    {
+        return $this->semVoluntarios(now()->toImmutable()->addDays(2));
+    }
+
+    protected function semVoluntarios(CarbonImmutable $recolha): array
+    {
+        PedidoTransporte::where('estado', EstadoPedido::PendenteTriagem)->delete();
+        Voluntario::query()->update(['disponivel' => false]);
+        $u = Utente::where('nome', 'Benedita Sousa')->firstOrFail();
+        $pedido = PedidoTransporte::create([
+            'utente_id' => $u->id, 'unidade_saude_id' => $this->hospital()->id, 'numero_consulta' => '48213',
+            'data_hora_consulta' => $recolha->addMinutes(45), 'data_hora_recolha' => $recolha,
+            'ponto_recolha' => $u->morada_recolha, 'recolha_latitude' => $u->latitude, 'recolha_longitude' => $u->longitude,
+            'canal' => 'portal', 'criado_por' => User::where('email', 'tecnico@mobiassiste.pt')->value('id'),
+            'estado' => EstadoPedido::PendenteTriagem,
+        ]);
+
+        return ['pedido_id' => $pedido->id, 'token_gestor' => $this->token('gestor@mobiassiste.pt')];
+    }
+
     /** CT-15.5: a Benedita tem 2 pedidos e o Gervásio tem 1. */
     protected function utenteDoisPedidos(): array
     {

@@ -9,6 +9,7 @@ use App\Modules\Missoes\Models\Missao;
 use App\Modules\Missoes\Models\Voluntario;
 use App\Modules\Missoes\Services\MissaoService;
 use App\Modules\Notificacoes\Services\NotificacaoService;
+use App\Modules\OperadoresRecurso\Services\OperadorRecursoService;
 use App\Modules\Pedidos\EstadoPedido;
 use App\Modules\Pedidos\Models\PedidoTransporte;
 use Illuminate\Support\Collection;
@@ -22,6 +23,7 @@ class MatchingService
         private readonly MissaoService $missoes,
         private readonly NotificacaoService $notificacoes,
         private readonly FrotaService $frota,
+        private readonly OperadorRecursoService $operadores,
     ) {}
 
     /**
@@ -40,7 +42,16 @@ class MatchingService
         return $pedidos->map(function (PedidoTransporte $pedido) {
             $inicio = hrtime(true);
             $missao = $this->atribuir($pedido);
+            $servico = $missao ? null : $this->semRecurso($pedido); // E1 (UC-05.S3)
             $duracaoMs = (hrtime(true) - $inicio) / 1e6;
+
+            if ($servico) {
+                return [
+                    'pedido_id' => $pedido->id, 'utente' => $pedido->utente->nome, 'atribuido' => true,
+                    'recurso' => "{$servico->operador} (operador de recurso)", 'tipo_recurso' => 'operador', 'voluntario' => null,
+                    'distancia_km' => null, 'duracao_ms' => round($duracaoMs, 2), 'motivo' => null,
+                ];
+            }
 
             return [
                 'pedido_id' => $pedido->id,
@@ -56,6 +67,25 @@ class MatchingService
                     : 'Sem voluntário compatível e disponível no horário'),
             ];
         })->all();
+    }
+
+    /**
+     * UC-05 E1 / BR-06: sem recurso compatível e a menos de 2 h da recolha, aciona o UC-07; se o utente
+     * exigir viatura adaptada, alerta o gestor. Fora desse prazo o pedido continua "Pendente de Triagem".
+     */
+    private function semRecurso(PedidoTransporte $pedido): ?\App\Modules\OperadoresRecurso\Models\ServicoRecurso
+    {
+        if ($this->operadores->aplicavel($pedido)) {
+            return $this->operadores->reencaminhar($pedido->fresh(['utente', 'autor']));
+        }
+        if ($pedido->utente->grau_mobilidade->exigeViaturaAdaptada()
+            && now()->diffInMinutes($pedido->horaViagem(), false) < OperadorRecursoService::LIMITE_HORAS * 60) {
+            $this->notificacoes->notificarGestores('sem_recurso', 'Pedido urgente sem viatura adaptada',
+                "O pedido #{$pedido->id} de {$pedido->utente->nome} ({$pedido->dataHoraLocal()}) não tem viatura adaptada disponível.",
+                ['pedido_id' => $pedido->id]);
+        }
+
+        return null;
     }
 
     /**

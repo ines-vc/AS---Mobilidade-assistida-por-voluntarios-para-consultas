@@ -234,6 +234,7 @@ class PedidoService
                 'cancelado_em' => now(),
             ]);
             $this->missoes->cancelarPorPedido($pedido, $tardio);
+            $pedido->servicoRecurso()->where('estado', 'aceite')->update(['estado' => 'cancelado']); // UC-07
         });
 
         if ($tardio) {
