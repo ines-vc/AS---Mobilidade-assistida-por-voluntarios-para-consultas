@@ -3,7 +3,75 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
+/*
+ * Identidade visual do protótipo (E3): azul-petróleo, amarelo-mostarda e fundo creme.
+ * A escala "teal" usada nas vistas é redefinida com o azul-petróleo da marca, para
+ * mudar o aspeto sem tocar nas classes (nem nos testes que as verificam).
+ */
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    --font-sans: 'DM Sans', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+
+    --color-teal-50: #eef6f8;
+    --color-teal-100: #d9ebf0;
+    --color-teal-200: #b3d6e2;
+    --color-teal-300: #82b9cc;
+    --color-teal-400: #4b96ae;
+    --color-teal-500: #2b7a94;
+    --color-teal-600: #186a84;
+    --color-teal-700: #0f5a71;
+    --color-teal-800: #0c4a5e;
+    --color-teal-900: #0a3c4c;
+    --color-teal-950: #062733;
+
+    --color-slate-50: #f4f5ef;
+
+    --color-mostarda-100: #fbf1d6;
+    --color-mostarda-300: #f0d48c;
+    --color-mostarda-400: #e8c56e;
+    --color-mostarda-500: #d9ae45;
+
+    --color-tinta: #16313a;
+}
+
+@layer base {
+    body {
+        -webkit-font-smoothing: antialiased;
+        color: var(--color-tinta);
+    }
+
+    h1, h2 {
+        letter-spacing: -0.02em;
+    }
+
+    /* Foco visível em amarelo, como no protótipo (WCAG 2.4.7). */
+    :focus-visible {
+        outline: 3px solid var(--color-mostarda-400);
+        outline-offset: 2px;
+    }
+
+    input:not([type='checkbox']):not([type='radio']), select, textarea {
+        background-color: #fff;
+        transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input:not([type='checkbox']):not([type='radio']):focus, select:focus, textarea:focus {
+        border-color: var(--color-teal-700);
+        box-shadow: 0 0 0 3px var(--color-mostarda-300);
+        outline: none;
+    }
+
+    input[type='checkbox'], input[type='radio'] {
+        accent-color: var(--color-teal-700);
+    }
+
+    button, a {
+        transition: background-color 0.15s, color 0.15s, box-shadow 0.15s, border-color 0.15s;
+    }
+}
+
+@utility cabecalho-marca {
+    background-color: rgb(255 255 255 / 0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid #e4e7de;
 }
