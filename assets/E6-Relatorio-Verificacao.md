@@ -4,7 +4,7 @@
 |---|---|
 | **Projeto** | MobiAssiste — Mobilidade assistida por voluntários para consultas |
 | **Grupo** | Dinis Carvalho [125804], Hugo Lopes [119012], Inês Cardoso [125738], Guilherme Costa [125636] |
-| **Data/versão** | 2026/12/13, v1.0 — versão final após integração dos PR #8–#19 e tag `v0.2` |
+| **Data/versão** | 2026/12/14, v1.1 — versão final após integração dos PR #6–#21 e tag `v0.2` |
 | **Sumário** | O MobiAssiste tem dois incrementos implementados: o 1.º (épico #1, pedidos, perfis, matching por voluntários, missão na App e alerta B2B) e o 2.º (épico #2, frota adaptada de parceiros e operador de recurso Táxi/TVDE), mais o pedido de alteração CR-01. Os 43 casos de teste da SRS têm cada um um teste Pest e pelo menos um teste Playwright (API ou ponta a ponta); 72 testes Pest e 50 testes Playwright passam, incluindo os casos de fronteira levantados pelo docente. O pipeline corre a validação OpenSpec, os testes e uma experiência de concorrência em PostgreSQL em cada pull request. Os testes encontraram um defeito no polling de notificações e uma fragilidade do SQLite sob concorrência, ambos corrigidos. |
 
 ## Controlo de versões
@@ -13,6 +13,7 @@
 |---|---|---|
 | 2026/12/10 | Grupo | v0.1 — rascunho: estado da implementação, verificação, resultados locais e limitações. |
 | 2026/12/13 | Grupo | v1.0 — versão final: resultados do pipeline nos PR #8–#19, `git shortlog`, proteção do `main` e tag `v0.2`. |
+| 2026/12/14 | Grupo | v1.1 — correção do registo da integração (datas da proteção do `main` e forma como os PR #6–#19 foram integrados), PR #20 e #21, `git shortlog` atualizado e limpeza de texto duplicado. |
 
 ---
 
@@ -68,62 +69,52 @@ Convenções: o título de cada teste começa pelo ID do caso de teste (`npx pla
 | Compilação e testes | `composer install`, `npm ci`, `npm run build`, Pest, Playwright (a aplicação arranca no próprio *job*); relatório HTML como artefacto |
 | Concorrência do matching | Duas atribuições simultâneas do mesmo voluntário, em PostgreSQL 17 e em SQLite |
 
-Proteção do `main`: *pull request* obrigatório, uma aprovação de outro membro e os *jobs* acima a passar. Cada change entra num ramo próprio; o arquivo da change (`openspec archive`) é o último commit do ramo.
+Proteção do `main` (*ruleset* `main-protection`, ativo desde 13/12/2026): *pull request* obrigatório com uma aprovação de outro membro, os três *jobs* acima obrigatórios, sem *force-push* e sem apagar o ramo. Cada change entra num ramo próprio; o arquivo da change (`openspec archive`) é o último commit do ramo.
 
-**PRs integrados na `main` (tag `v0.2`):**
-**PRs integrados na `main` (Iteração 5 — tag `v0.2`):**
+**Como os PRs da Iteração 5 foram integrados.** Os PRs #6 e #7 foram integrados a 10/12. Os PRs #8–#19 foram abertos como ramos empilhados (cada um sobre o anterior, porque as changes dependem umas das outras) e, à espera de revisão, foram integrados de uma só vez a 12/12 com o *merge* do #19 — o GitHub marca os PRs anteriores como integrados porque os seus commits passam a estar no `main`. Todos estes PRs tinham o pipeline verde, mas foram integrados **antes de a proteção do `main` estar ativa e sem aprovação registada no GitHub**. A partir do #20 a integração exige uma aprovação.
 
-| PR | Título | Estado no pipeline |
-|---|---|---|
-| [#6](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/6) | Iteração 5: ADR-002, Playwright... | ✅ Merged |
-| [#7](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/7) | SRS em Markdown com o 2.º épico... | ✅ Merged |
-| [#8](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/8) | CR-01 Hora de recolha (`MODIFIED`) | ✅ Merged |
-| [#9](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/9) | UC-06.S1 Definir a disponibilidade... | ✅ Merged |
-| [#10](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/10) | UC-06.S2 Manutenção e conflitos... | ✅ Merged |
-| [#11](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/11) | UC-05.S2 Viatura adaptada de parceiro | ✅ Merged |
-| [#12](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/12) | UC-05.S3 + UC-07.S1 Reencaminhamento... | ✅ Merged |
-| [#13](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/13) | E5 v1.1: ADR-002, módulos... | ✅ Merged |
-| [#14](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/14) | Relatórios Lighthouse e README... | ✅ Merged |
-| [#15](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/15) | Documentação alinhada com o docente | ✅ Merged |
-| [#16](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/16) | CR-01: cálculo automático da recolha | ✅ Merged |
-| [#17](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/17) | Concorrência do matching em PostgreSQL | ✅ Merged |
-| [#18](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/18) | E6 – Relatório de verificação | ✅ Merged |
-| [#19](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/19) | Casos de fronteira das perguntas... | ✅ Merged |
+| PR | Título | Integrado | Pipeline | Aprovação no GitHub |
+|---|---|---|---|---|
+| [#6](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/6) | Iteração 5: ADR-002, Playwright (API + e2e) e pipeline CI | 10/12 | ✅ | — (antes da proteção) |
+| [#7](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/7) | SRS em Markdown com o 2.º épico e registo do CR-01 | 10/12 | ✅ | — (antes da proteção) |
+| [#8](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/8) | CR-01 Hora de recolha (`MODIFIED` UC-01 e UC-04) | 12/12, com o #19 | ✅ | — (antes da proteção) |
+| [#9](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/9) | UC-06.S1 Definir a disponibilidade da frota de parceiros | 12/12, com o #19 | ✅ | — (antes da proteção) |
+| [#10](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/10) | UC-06.S2 Manutenção e conflitos de horário | 12/12, com o #19 | ✅ | — (antes da proteção) |
+| [#11](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/11) | UC-05.S2 Viatura adaptada de parceiro (MOBI-03) | 12/12, com o #19 | ✅ | — (antes da proteção) |
+| [#12](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/12) | UC-05.S3 + UC-07.S1 Reencaminhamento para operador de recurso | 12/12, com o #19 | ✅ | — (antes da proteção) |
+| [#13](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/13) | E5 v1.1: ADR-002, módulos do 2.º incremento e mapeamento | 12/12, com o #19 | ✅ | — (antes da proteção) |
+| [#14](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/14) | Relatórios Lighthouse e README da Iteração 5 | 12/12, com o #19 | ✅ | — (antes da proteção) |
+| [#15](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/15) | Documentação alinhada com o feedback MOBI-02, MOBI-03 e MOBI-05 | 12/12, com o #19 | ✅ | — (antes da proteção) |
+| [#16](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/16) | CR-01: cálculo automático da recolha e recorrência no UC-01 | 12/12, com o #19 | ✅ | — (antes da proteção) |
+| [#17](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/17) | Concorrência do matching em PostgreSQL e SQLite | 12/12, com o #19 | ✅ | — (antes da proteção) |
+| [#18](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/18) | E6 – Relatório de verificação (v0.1) | 12/12, com o #19 | ✅ | — (antes da proteção) |
+| [#19](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/19) | Casos de fronteira das perguntas do docente | 12/12 | ✅ | — (antes da proteção) |
+| [#20](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/20) | E6 v1.0: proteção do `main`, PRs integrados e contribuições | 13/12 | ✅ | ✅ 1 aprovação |
+| [#21](https://github.com/ines-vc/AS---Mobilidade-assistida-por-voluntarios-para-consultas/pull/21) | Atualização da interface (ícones, manifest, layouts) | 14/12 | ✅ | ✅ 1 aprovação |
 
-**Proteção do `main` (Ruleset `main-protection`):**
+**Proteção do `main` (*ruleset* `main-protection`):**
 
 ![Estado e alvo do ruleset main-protection](../docs/qa/protecao_main_estado.jpeg)
 ![Regras de pull request e status checks](../docs/qa/protecao_main_regras_pr.jpeg)
 ![Regras de ciclo de vida do branch](../docs/qa/protecao_main_lifecycle.jpeg)
-**Contribuições (`git shortlog -sn`):**
+
+**Contribuições (`git shortlog -sn` no `main` a 14/12/2026, antes do #21):**
+
 ```text
-    37  Hugo
-    27  Dinis Carvalho
-    10  ines-vc
-     6  Guilherme Costa
-     6  Hugo Lopes
-     5  GUILHERME
-     3  dinismarques-ua
+    37	Hugo
+    28	Dinis Carvalho
+    11	ines-vc
+     6	Guilherme Costa
+     6	Hugo Lopes
+     5	GUILHERME
+     3	dinismarques-ua
+```
 
-**Proteção do `main`:** <inserir captura de ecrã em `docs/qa/` e referenciar aqui>
-
-**Contribuições (`git shortlog -sn`):**
-
-37  Hugo
-27  Dinis Carvalho
-10  ines-vc
-6  Guilherme Costa
-6  Hugo Lopes
-5  GUILHERME
-3  dinismarques-ua
-
-(Totais agrupados por membro: Hugo Lopes — 43 commits; Dinis Carvalho — 30 commits; Guilherme Costa — 11 commits; Inês Cardoso (ines-vc) — 10 commits.)
-
-
+Os nomes repetidos são o mesmo membro com configurações de Git diferentes: Hugo Lopes = `Hugo` + `Hugo Lopes`; Dinis Carvalho = `Dinis Carvalho` + `dinismarques-ua`; Guilherme Costa = `Guilherme Costa` + `GUILHERME`; Inês Cardoso = `ines-vc`. A contagem inclui os commits de *merge*.
 
 ### 2.3 Revisão dos testes gerados pelo agente
 
-Antes de aprovar cada PR, o revisor confirma que o título do teste começa pelo ID do CT, que os valores e o resultado esperado são os da SRS, que a asserção final verifica o resultado (e não só que a página abre) e que o teste falha quando deve. Exemplos de testes de mutação feitos: com a margem de recolha a 20 min, CT-01.11 e CT-01.8 falham; sem a correção do polling, o teste de regressão do UC-11 falha.
+Na revisão de cada PR, o revisor confirma que o título do teste começa pelo ID do CT, que os valores e o resultado esperado são os da SRS, que a asserção final verifica o resultado (e não só que a página abre) e que o teste falha quando deve. Exemplos de testes de mutação feitos: com a margem de recolha a 20 min, CT-01.11 e CT-01.8 falham; sem a correção do polling, o teste de regressão do UC-11 falha.
 
 ## 3 Resultados
 
@@ -147,7 +138,7 @@ Execução local na máquina de referência (2026-12-09), num *checkout* limpo d
 
 RNF medidos nos testes: RNF-01 (cada atribuição < 5 s com 100 pedidos — CT-05.2), RNF-02 (confirmação < 2 s — CT-01.2), RNF-03 (aceitação com 1 toque — CT-08.2), RNF-04 (notificação na App < 3 s — CT-11.2).
 
-**Resultados no pipeline (GitHub Actions):** todos os PRs `#8` a `#19` passaram nos *jobs* OpenSpec, Compilação e testes (Pest + Playwright) e Concorrência do matching (PostgreSQL 17 e SQLite) antes do *merge* na `main`.
+**Resultados no pipeline (GitHub Actions):** todos os PRs `#6` a `#21` passaram em todos os *jobs* do pipeline antes do *merge* no `main` — OpenSpec e Compilação e testes (Pest + Playwright) desde o #6, e Concorrência do matching (PostgreSQL 17 e SQLite) desde o #17, o PR que criou esse *job*.
 
 ### 3.2 Defeitos encontrados pela verificação
 
@@ -202,9 +193,9 @@ CT-05.4 (SRS 3.6: mobilidade severa, carro comum a 1 km, carrinha adaptada a 8 k
 | Testes funcionais em SQLite | Só a experiência de concorrência corre também em PostgreSQL | Correr a suite contra PostgreSQL no pipeline |
 | Acessibilidade verificada só automaticamente | O Lighthouse cobre parte dos critérios WCAG | Teste manual com leitor de ecrã, teclado e zoom a 200 % |
 | Autenticação com contas de teste | Sem registo nem gestão de contas; a associação familiar ↔ utente é feita por *seeders* | UC de gestão de contas |
-| Integração tardia | Os 12 PRs da Iteração 5 (`#8`–`#19`) foram integrados em sequência após aprovação e CI verde | Concluído na tag `v0.2` |
+| Revisão dos PRs #6–#19 sem registo | Integrados com o pipeline verde, mas antes de a proteção do `main` estar ativa e sem aprovação registada no GitHub; os PRs #8–#19 entraram de uma vez com o *merge* do #19 | Proteção do `main` ativa desde 13/12 (os PRs #20 e #21 já foram aprovados antes do *merge*); nas próximas iterações, rever e integrar cada PR antes de abrir o seguinte |
 | SRS oficial | As alterações estão na cópia em Markdown (`docs/srs/E4b-SRS.md`, v2.2) | Atualizar o documento original |
 
 ## 5 Uso de IA na verificação
 
-O agente (Claude Code, Claude Opus 5.5) gerou os testes Pest e Playwright a partir dos casos de teste da SRS, os cenários de dados, o pipeline e a experiência de concorrência. O grupo definiu as regras de negócio (BR-01 a BR-10, decisões do CR-01) e revê cada PR com as perguntas da secção 2.3. Os valores dos casos de teste novos (CT-01.11, CT-01.12, CT-04.3, CT-05.4 a CT-07.1) foram propostos pelo agente e **estão a confirmar com o docente** *(atualizar na v1.0)*. Os defeitos 1 e 2 da secção 3.2 foram encontrados pelos testes gerados e confirmados com testes de regressão que falham sem a correção.
+O agente (Claude Code, Claude Opus 5.5) gerou os testes Pest e Playwright a partir dos casos de teste da SRS, os cenários de dados, o pipeline e a experiência de concorrência. O grupo definiu as regras de negócio (BR-01 a BR-10, decisões do CR-01) e verifica os testes gerados com as perguntas da secção 2.3. Os valores dos casos de teste novos (CT-01.11, CT-01.12, CT-04.3, CT-05.4 a CT-07.1) foram propostos pelo agente e **aguardam confirmação do docente**. Os defeitos 1 e 2 da secção 3.2 foram encontrados pelos testes gerados e confirmados com testes de regressão que falham sem a correção.
